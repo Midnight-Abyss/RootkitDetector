@@ -11,6 +11,7 @@ Detects:
 """
 
 import os
+from detection_modules.command_utils import read_text_file
 import re
 import struct
 from pathlib import Path
@@ -57,7 +58,7 @@ class KernelIntegrityChecker:
         findings = []
         # Map: name -> expected address range for normal kernel text
         try:
-            output = os.popen("cat /proc/kallsyms 2>/dev/null").read()
+            output = read_text_file("/proc/kallsyms")
             syms = {}
             for line in output.splitlines():
                 parts = line.split()
