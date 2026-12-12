@@ -160,7 +160,7 @@ def run_lstm_inference(findings):
         import torch
         import numpy as np
 
-        model_data = torch.load(LSTM_MODEL_PATH, map_location='cpu', weights_only=False)
+        model_data = torch.load(LSTM_MODEL_PATH, map_location='cpu', weights_only=True)
         lstm_results['loaded'] = True
         lstm_results['test_acc'] = model_data.get('test_acc', 'unknown')
     except Exception as e:
