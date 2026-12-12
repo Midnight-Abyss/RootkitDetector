@@ -9,7 +9,6 @@ Detects:
   5. ARP anomalies (duplicate IPs, suspicious MACs)
 """
 
-import os
 import re
 from detection_modules.command_utils import run_command
 from pathlib import Path
@@ -155,7 +154,7 @@ class LinuxNetworkDetector:
             "10.0.0.", "10.1.1.", "172.16.",  # common internal C2
         ]
         try:
-            output = os.popen("ss -tnp 2>/dev/null").read()
+            output = run_command(["ss", "-tnp"])
             for line in output.splitlines()[1:]:
                 if "ESTAB" not in line:
                     continue
