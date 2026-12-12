@@ -40,8 +40,11 @@ from detection_modules.improved_rce import ImprovedRCE
 from detection_modules.hannah_improvements import CR4SMEPChecker, PartialSSDTDetector, IOMMUdmachecker, KTMAtomicSnapshot
 from detection_modules.grifter_improvements import XORObfuscatedLoaderDetector, EGGCrackerHunter, TPMAttestationChecker
 
-LSTM_MODEL_PATH = '/home/workspace/RootkitDetector/lstm_model/rootkit_lstm.pt'
-FINDINGS_PATH = '/home/workspace/RootkitDetector/findings_improved.json'
+BASE_DIR = Path(__file__).resolve().parent
+DATA_DIR = Path(os.environ.get('ROOTKIT_DETECTOR_DATA_DIR', str(BASE_DIR / 'data'))).expanduser()
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+LSTM_MODEL_PATH = os.environ.get('ROOTKIT_DETECTOR_MODEL_PATH', str(BASE_DIR / 'lstm_model' / 'rootkit_lstm.pt'))
+FINDINGS_PATH = os.environ.get('ROOTKIT_DETECTOR_FINDINGS_PATH', str(DATA_DIR / 'findings_improved.json'))
 
 print_lock = __import__('threading').Lock()
 
@@ -62,6 +65,16 @@ def compute_file_hash(path):
 
 def run_classical_modules():
     findings = []
+    if platform.system() != 'Linux':
+        return [{
+            'type': 'CAPABILITY_UNAVAILABLE',
+            'module': 'LinuxKernelDetectors',
+            'severity': 'INFO',
+            'title': 'Linux kernel inspection is unavailable on this platform',
+            'detail': f'Current platform: {platform.system()}. No cross-platform kernel adapter is registered yet.',
+            'fix': 'Use a supported Linux host or install a platform-specific detector adapter.',
+            'objects': [],
+        }]
     safe_print('[*] Running classical detection modules...')
 
     # DKOM validator — TOCTOU-free atomic single-pass
