@@ -102,7 +102,7 @@ class KernelIntegrityChecker:
     def _check_kallsyms(self):
         """Check if kallsyms is readable (kptr_restrict bypass detection)."""
         findings = []
-        output = os.popen("cat /proc/kallsyms 2>/dev/null").read()
+        output = read_text_file("/proc/kallsyms")
         if not output:
             findings.append({
                 "type": "KALLSYMS_HIDDEN",
