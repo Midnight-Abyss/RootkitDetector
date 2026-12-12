@@ -346,3 +346,8 @@ Built with inspiration from:
 ---
 
 **Protect your systems. Detect threats. Stay secure.** 🔍
+
+
+## Engineering roadmap
+
+See [UPGRADE_ROADMAP.md](UPGRADE_ROADMAP.md) for prioritized gaps, implementation order and release gates.
