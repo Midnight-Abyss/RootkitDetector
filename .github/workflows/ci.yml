@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, master]
   pull_request:
-    branches: [master]
+    branches: [main, master]
 
 permissions:
   contents: read
@@ -22,4 +22,4 @@ jobs:
       - name: Install test runner
         run: python -m pip install pytest
       - name: Run command utility tests
-        run: python -m pytest -q tests/test_command_utils.py
+        run: python -m pytest -q tests/test_command_utils.py tests/test_kernel_integrity_security.py tests/test_network_detector_security.py
