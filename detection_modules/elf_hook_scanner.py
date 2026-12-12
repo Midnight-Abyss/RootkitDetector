@@ -11,6 +11,7 @@ Detects:
 """
 
 import os
+from detection_modules.command_utils import run_command
 import re
 import struct
 from pathlib import Path
@@ -81,7 +82,7 @@ class ELFHookScanner:
         """Verify VDSO symbols against known-good entries."""
         findings = []
         try:
-            output = os.popen("readelf -s /proc/self/maps 2>/dev/null | grep vdso").read()
+            output = "\n".join(line for line in run_command(["readelf", "-s", "/proc/self/maps"]).splitlines() if "vdso" in line)
             if not output:
                 # Try alternative
                 maps = self._read_file("/proc/self/maps", "")
