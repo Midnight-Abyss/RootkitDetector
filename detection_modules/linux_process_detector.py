@@ -10,6 +10,7 @@ Detects DKOM-style process hiding via:
 """
 
 import os
+from detection_modules.command_utils import run_command
 import pwd
 import json
 from pathlib import Path
@@ -61,7 +62,7 @@ class LinuxProcessDetector:
         """Detect processes visible in 'ps aux' but missing /proc/<pid> dirs."""
         try:
             ps_pids = set()
-            for line in os.popen("ps -eo pid --no-headers").read().splitlines():
+            for line in run_command(["ps", "-eo", "pid", "--no-headers"]).splitlines():
                 ps_pids.add(int(line.strip()))
 
             proc_pids = set()
@@ -145,7 +146,7 @@ class LinuxProcessDetector:
     def _check_zombies(self):
         """Detect zombie processes with non-zero parent (real zombies)."""
         try:
-            for line in os.popen("ps aux --state Z --no-headers").read().splitlines():
+            for line in run_command(["ps", "aux", "--state", "Z", "--no-headers"]).splitlines():
                 parts = line.split(None, 10)
                 if len(parts) >= 2:
                     pid = int(parts[1])
