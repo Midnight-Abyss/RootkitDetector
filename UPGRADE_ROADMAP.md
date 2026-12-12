@@ -7,9 +7,10 @@ Make Linux rootkit detection reliable, auditable and explicit about capability l
 
 ### P0 — Collector safety and correctness
 1. Replace shell-based reads with fixed argument-vector helpers or direct procfs reads. **Done:** kallsyms and network collectors now avoid `os.popen`.
-2. Load model checkpoints with safe weights-only deserialization. **Done.**
-3. Add regression tests for collector behavior and unavailable permissions. **Done:** CI covers shell-free kernel and network collection.
-4. Keep remediation advisory-only; never auto-delete, unload or kill based on a heuristic finding.
+2. Bound collector command execution time and reject invalid timeout configuration. **Implemented:** host commands cap at 30 seconds and reject non-finite/non-positive timeouts.
+3. Load model checkpoints with safe weights-only deserialization. **Done.**
+4. Add regression tests for collector behavior and unavailable permissions. **Done:** CI covers shell-free kernel and network collection plus command timeout bounds.
+5. Keep remediation advisory-only; never auto-delete, unload or kill based on a heuristic finding.
 
 ### P1 — Evidence and detection quality
 1. Normalize findings with detector version, kernel version, source path, timestamp and confidence.
