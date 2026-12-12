@@ -1,12 +1,24 @@
 """Safe host command and file helpers for detector modules."""
+import math
 import shutil
 import subprocess
 from pathlib import Path
 from typing import Iterable
 
 
+MAX_COMMAND_TIMEOUT_SECONDS = 30.0
+
+
 def run_command(args: Iterable[str], timeout: float = 5.0) -> str:
-    """Run a fixed argument vector without a shell; return stdout or an empty string."""
+    """Run a fixed argument vector without a shell and with a bounded timeout."""
+    if (
+        not isinstance(timeout, (int, float))
+        or isinstance(timeout, bool)
+        or not math.isfinite(timeout)
+        or timeout <= 0
+    ):
+        return ""
+    bounded_timeout = min(float(timeout), MAX_COMMAND_TIMEOUT_SECONDS)
     argv = [str(arg) for arg in args]
     if not argv or not shutil.which(argv[0]):
         return ""
@@ -15,7 +27,7 @@ def run_command(args: Iterable[str], timeout: float = 5.0) -> str:
             argv,
             capture_output=True,
             text=True,
-            timeout=timeout,
+            timeout=bounded_timeout,
             check=False,
             shell=False,
         )
