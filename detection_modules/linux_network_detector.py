@@ -173,7 +173,7 @@ class LinuxNetworkDetector:
     def _check_insecure_protocols(self):
         """Flag insecure protocols on unexpected ports."""
         try:
-            output = os.popen("ss -tnp 2>/dev/null").read()
+            output = run_command(["ss", "-tnp"])
             for line in output.splitlines()[1:]:
                 # FTP on 443 (likely HTTPS used as port-forward)
                 if ":20 " in line or ":21 " in line:
