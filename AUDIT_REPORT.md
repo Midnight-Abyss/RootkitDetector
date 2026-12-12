@@ -32,3 +32,12 @@
 - LOW: range(len) L74
 
 *Multi-Test Auditor v2*
+
+## Security scan triage and remediation status
+
+The original heuristic scan reported `os.popen()` and `eval()` patterns as critical. Those matches require context:
+- The reported `eval()` occurrences were PyTorch `model.eval()` calls, not Python's dynamic `eval()` builtin.
+- The reported `os.popen()` calls used fixed command strings without interpolated user input. They were still unnecessary shell invocations and have now been replaced with argument-vector `subprocess.run(..., shell=False)` calls or direct file reads in the identified Linux detector modules.
+
+This is not a declaration that the entire project is vulnerability-free. Remaining work includes review of every subprocess call, privilege requirements, evidence integrity, platform-specific behavior, and false-positive calibration. Run a fresh static and dynamic audit after the current changes.
+
