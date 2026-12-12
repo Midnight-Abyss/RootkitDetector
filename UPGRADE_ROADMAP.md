@@ -1,0 +1,35 @@
+# RootkitDetector Upgrade Roadmap
+
+## Objective
+Make Linux rootkit detection reliable, auditable and explicit about capability limits. Do not present heuristic indicators as proof of compromise.
+
+## Priority map (each tier ordered easiest → hardest)
+
+### P0 — Collector safety and correctness
+1. Replace shell-based reads with fixed argument-vector helpers or direct procfs reads. **Done:** kallsyms and network collectors now avoid `os.popen`.
+2. Load model checkpoints with safe weights-only deserialization. **Done.**
+3. Add regression tests for collector behavior and unavailable permissions. **Done:** CI covers shell-free kernel and network collection.
+4. Keep remediation advisory-only; never auto-delete, unload or kill based on a heuristic finding.
+
+### P1 — Evidence and detection quality
+1. Normalize findings with detector version, kernel version, source path, timestamp and confidence.
+2. Distinguish unavailable telemetry from suspicious telemetry.
+3. Add signed baseline manifests and hash verification.
+4. Add false-positive fixtures for common kernel modules, container hosts and restricted procfs.
+
+### P2 — Platform and deployment
+1. Make data/model paths configurable and portable.
+2. Add Linux distribution and kernel capability profiles.
+3. Add Windows and macOS adapters behind platform interfaces; unsupported checks must return capability status, not false negatives.
+4. Add privilege separation so read-only checks do not require root unnecessarily.
+
+### P3 — Advanced detection
+1. Integrate optional eBPF telemetry with strict resource limits.
+2. Add hardware attestation and secure-boot evidence adapters.
+3. Add longitudinal integrity baselines and signed evidence bundles.
+
+## Non-linear implementation workflow
+Prioritize fixes that reduce false positives or unsafe collection first. Implement a full detector slice with fixtures and a regression run, then move to independent modules rather than waiting for every platform adapter.
+
+## Exit criteria
+No shell injection surface in collectors, safe model loading, deterministic tests, explicit capability reporting and evidence-backed severity.
