@@ -25,3 +25,19 @@ def test_missing_command_fails_closed(mock_which, mock_run):
 
 def test_read_text_file_missing_path_returns_empty():
     assert read_text_file("/path/that/does/not/exist/rootkit-detector") == ""
+
+
+@patch("detection_modules.command_utils.subprocess.run")
+@patch("detection_modules.command_utils.shutil.which", return_value="/usr/bin/ps")
+def test_run_command_caps_timeout(mock_which, mock_run):
+    mock_run.return_value = SimpleNamespace(stdout="ok")
+    assert run_command(["ps"], timeout=120) == "ok"
+    assert mock_run.call_args.kwargs["timeout"] == 30.0
+
+
+@patch("detection_modules.command_utils.subprocess.run")
+@patch("detection_modules.command_utils.shutil.which", return_value="/usr/bin/ps")
+def test_run_command_rejects_invalid_timeouts(mock_which, mock_run):
+    for timeout in (-1, 0, float("nan"), float("inf"), True):
+        assert run_command(["ps"], timeout=timeout) == ""
+    mock_run.assert_not_called()
