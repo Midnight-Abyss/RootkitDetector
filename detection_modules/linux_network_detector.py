@@ -11,6 +11,7 @@ Detects:
 
 import os
 import re
+from detection_modules.command_utils import run_command
 from pathlib import Path
 
 
@@ -88,7 +89,7 @@ class LinuxNetworkDetector:
         # Parse ss -tlnp output
         ss_listeners = {}
         try:
-            output = os.popen("ss -tlnp 2>/dev/null").read()
+            output = run_command(["ss", "-tlnp"])
             for line in output.splitlines()[1:]:
                 parts = line.split()
                 if len(parts) < 4:
@@ -128,7 +129,7 @@ class LinuxNetworkDetector:
     def _check_hidden_connections(self):
         """Check for established connections with no associated process."""
         try:
-            output = os.popen("ss -tnp 2>/dev/null").read()
+            output = run_command(["ss", "-tnp"])
             for line in output.splitlines()[1:]:
                 parts = line.split()
                 if len(parts) < 4:
@@ -202,7 +203,7 @@ class LinuxNetworkDetector:
         mac_pattern = re.compile(r"([0-9a-f]{2}(:[0-9a-f]{2}){5})", re.I)
         ip_mac = {}
         try:
-            output = os.popen("ip neigh show 2>/dev/null").read()
+            output = run_command(["ip", "neigh", "show"])
             for line in output.splitlines():
                 parts = line.split()
                 if len(parts) < 4:
