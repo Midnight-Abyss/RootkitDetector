@@ -127,3 +127,14 @@ def test_baseline_rejects_duplicate_or_excessive_trusted_keys(tmp_path):
         verify_baseline(root, manifest, [public_key, public_key])
     with pytest.raises(ValueError, match="between 1 and 16"):
         verify_baseline(root, manifest, [public_key] * 17)
+
+
+def test_baseline_rejects_non_string_signer_key_identifier(tmp_path):
+    root, private_key, public_key, _ = _fixture(tmp_path)
+    manifest = tmp_path / "baseline.json"
+    create_baseline(root, ["kernel.conf"], private_key, manifest)
+    payload = json.loads(manifest.read_text(encoding="utf-8"))
+    payload["key_id"] = {"unexpected": "object"}
+    manifest.write_text(json.dumps(payload), encoding="utf-8")
+    with pytest.raises(ValueError, match="schema is invalid"):
+        verify_baseline(root, manifest, public_key)
