@@ -66,3 +66,12 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Added regression fixtures for a fully masked syscall symbol set and a non-zero low-address control case. This does not replace a signed baseline or broader false-positive corpus.
 
 - Follow-up: fixed a latent undefined `uname` reference in the non-zero low-address diagnostic so the detection path emits its finding instead of degrading into `SYSCALL_SCAN_FAILED`.
+
+
+## Implementation update — 2026-12-13 (Ed25519 baseline foundation)
+
+- Added a detached Ed25519 baseline module for explicit operator-selected files. The manifest records relative paths, SHA-256 digests, byte sizes, algorithm, key identifier and creation time.
+- Verification trusts only an independently configured public key; it does not trust a key embedded in the manifest. Signature verification precedes file-integrity comparison.
+- Private-key files are written owner-only (0600 on POSIX); paths must be relative, remain under the selected root, refer to regular files and may not traverse symlinks. File metadata is checked before and after hashing to detect concurrent changes.
+- Regression tests cover round-trip verification, tampering, wrong-key rejection, malformed paths and symlinks.
+- This is a reusable baseline primitive, not yet wired into detector startup or any automatic remediation path. Rotation requires operators to retain old trusted public keys during a transition; the verifier currently accepts one explicitly selected key per invocation.
