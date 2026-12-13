@@ -1,4 +1,4 @@
-name: RootkitDetector CI
+name: Cairn | System Integrity CI
 
 on:
   push:
