@@ -239,9 +239,9 @@ def create_baseline(
 def verify_baseline(
     root: str | Path,
     manifest_path: str | Path,
-    trusted_public_key_path: str | Path,
+    trusted_public_key_path: str | Path | list[str | Path] | tuple[str | Path, ...],
 ) -> dict:
-    """Verify manifest signature against an operator-trusted key, then file hashes."""
+    """Verify a manifest against one or more independently trusted Ed25519 keys."""
     try:
         manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
@@ -260,9 +260,25 @@ def verify_baseline(
         or not isinstance(signature_text, str)
     ):
         raise ValueError("baseline manifest schema is invalid")
-    public_key = _load_public_key(trusted_public_key_path)
-    if payload.get("key_id") != _key_id(public_key):
-        raise ValueError("baseline signing key is not the configured trusted key")
+
+    key_paths = (
+        list(trusted_public_key_path)
+        if isinstance(trusted_public_key_path, (list, tuple))
+        else [trusted_public_key_path]
+    )
+    if not key_paths or len(key_paths) > 16:
+        raise ValueError("provide between 1 and 16 trusted public keys")
+    trusted_keys = {}
+    for key_path in key_paths:
+        public_key = _load_public_key(key_path)
+        key_id = _key_id(public_key)
+        if key_id in trusted_keys:
+            raise ValueError("duplicate trusted public key")
+        trusted_keys[key_id] = public_key
+    signing_key_id = payload.get("key_id")
+    public_key = trusted_keys.get(signing_key_id)
+    if public_key is None:
+        raise ValueError("baseline signing key is not in the configured trusted key set")
     try:
         signature = base64.b64decode(signature_text, validate=True)
         public_key.verify(signature, _canonical(payload))
