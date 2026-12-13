@@ -28,3 +28,11 @@ def test_kallsyms_unavailable_is_reported_without_shell(monkeypatch):
     findings = kernel_integrity.KernelIntegrityChecker()._check_kallsyms()
 
     assert findings[0]["type"] == "KALLSYMS_HIDDEN"
+
+
+def test_kallsyms_recommendation_does_not_weaken_kernel_pointer_restrictions(monkeypatch):
+    monkeypatch.setattr(kernel_integrity, "read_text_file", lambda _path: "")
+    findings = kernel_integrity.KernelIntegrityChecker()._check_kallsyms()
+    assert findings[0]["type"] == "KALLSYMS_HIDDEN"
+    assert "kptr_restrict" in findings[0]["fix"]
+    assert "echo 0" not in findings[0]["fix"]
