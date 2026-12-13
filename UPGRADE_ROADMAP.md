@@ -83,3 +83,8 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Key generation now refuses identical private/public destinations and never overwrites existing key files. Creation uses exclusive file creation, owner-only private-key mode on POSIX and cleanup if the second key file cannot be created.
 - Added CLI tests for key generation, baseline creation, successful verification, modified-file exit status and key overwrite rejection.
 - Verification remains opt-in and operator-invoked; the detector does not automatically trust or apply a baseline. Key rotation remains a manual trusted-public-key transition.
+
+
+### Signed-baseline key-loading hardening
+- Private-key loading now rejects symbolic links, non-regular files, oversized key files and POSIX permissions that grant group/other access. Reads are bounded and use a no-follow file descriptor where supported.
+- Added regression tests for insecure private-key mode bits and symlinked private/public key paths.
