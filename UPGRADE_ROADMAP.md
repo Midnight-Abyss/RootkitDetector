@@ -75,3 +75,11 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Private-key files are written owner-only (0600 on POSIX); paths must be relative, remain under the selected root, refer to regular files and may not traverse symlinks. File metadata is checked before and after hashing to detect concurrent changes.
 - Regression tests cover round-trip verification, tampering, wrong-key rejection, malformed paths and symlinks.
 - This is a reusable baseline primitive, not yet wired into detector startup or any automatic remediation path. Rotation requires operators to retain old trusted public keys during a transition; the verifier currently accepts one explicitly selected key per invocation.
+
+
+## Implementation update — 2026-12-13 (operator baseline workflow)
+
+- Added `baseline_cli.py` with explicit `keygen`, `create` and `verify` subcommands so the signed-baseline primitive can be used without importing or changing the normal detector startup path.
+- Key generation now refuses identical private/public destinations and never overwrites existing key files. Creation uses exclusive file creation, owner-only private-key mode on POSIX and cleanup if the second key file cannot be created.
+- Added CLI tests for key generation, baseline creation, successful verification, modified-file exit status and key overwrite rejection.
+- Verification remains opt-in and operator-invoked; the detector does not automatically trust or apply a baseline. Key rotation remains a manual trusted-public-key transition.
