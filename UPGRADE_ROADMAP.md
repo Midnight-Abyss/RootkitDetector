@@ -64,3 +64,5 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Syscall address checks now skip zero-valued kallsyms entries, which are commonly masked by kernel pointer restrictions and do not provide address evidence.
 - Non-zero low addresses remain suspicious and retain the existing finding behavior.
 - Added regression fixtures for a fully masked syscall symbol set and a non-zero low-address control case. This does not replace a signed baseline or broader false-positive corpus.
+
+- Follow-up: fixed a latent undefined `uname` reference in the non-zero low-address diagnostic so the detection path emits its finding instead of degrading into `SYSCALL_SCAN_FAILED`.
