@@ -94,7 +94,7 @@ class KernelIntegrityChecker:
                 "severity": "HIGH",
                 "title": f"Cannot read /proc/kallsyms: {e}",
                 "detail": str(e),
-                "fix": "Run as root: echo 0 > /proc/sys/kernel/kptr_restrict",
+                "fix": "Review kernel lockdown and kptr_restrict policy through an approved privileged diagnostic path; do not lower symbol restrictions solely to make this check pass.",
                 "objects": [],
             })
         return findings
@@ -110,7 +110,7 @@ class KernelIntegrityChecker:
                 "severity": "MEDIUM",
                 "title": "/proc/kallsyms is empty/restricted — kernel symbols hidden",
                 "detail": "kptr_restrict may be set to 2 or rootkit hid kallsyms",
-                "fix": "echo 0 > /proc/sys/kernel/kptr_restrict",
+                "fix": "Review kernel lockdown and kptr_restrict policy; restricted symbols may be an intentional security control. Correlate with trusted telemetry instead of weakening the policy.",
                 "objects": [],
             })
         else:
@@ -231,7 +231,7 @@ class KernelIntegrityChecker:
                     "severity": "HIGH",
                     "title": f"kptr_restrict={val} — kernel pointers hidden from /proc",
                     "detail": f"{desc} = '{val}' (expected 0 or 1)",
-                    "fix": "echo 0 > /proc/sys/kernel/kptr_restrict",
+                    "fix": "Review kernel lockdown and kptr_restrict policy; restricted symbols may be an intentional security control. Correlate with trusted telemetry instead of weakening the policy.",
                     "objects": [],
                 })
             if "modprobe" in path or "hotplug" in path:
