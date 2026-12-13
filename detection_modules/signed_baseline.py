@@ -236,6 +236,16 @@ def create_baseline(
     return payload
 
 
+
+def _reject_duplicate_json_keys(pairs: list[tuple[str, object]]) -> dict:
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate JSON object key")
+        result[key] = value
+    return result
+
+
 def verify_baseline(
     root: str | Path,
     manifest_path: str | Path,
@@ -243,9 +253,15 @@ def verify_baseline(
 ) -> dict:
     """Verify a manifest against one or more independently trusted Ed25519 keys."""
     try:
-        manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
-    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
-        raise ValueError("baseline manifest cannot be read as JSON") from exc
+        manifest_file = Path(manifest_path)
+        if manifest_file.stat().st_size > 10 * 1024 * 1024:
+            raise ValueError("baseline manifest exceeds the 10 MiB limit")
+        manifest = json.loads(
+            manifest_file.read_text(encoding="utf-8"),
+            object_pairs_hook=_reject_duplicate_json_keys,
+        )
+    except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as exc:
+        raise ValueError("baseline manifest cannot be read as unambiguous bounded JSON") from exc
     if not isinstance(manifest, dict):
         raise ValueError("baseline manifest must be an object")
     signature_text = manifest.get("signature")
