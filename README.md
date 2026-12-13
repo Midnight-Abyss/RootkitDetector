@@ -351,3 +351,40 @@ Built with inspiration from:
 ## Engineering roadmap
 
 See [UPGRADE_ROADMAP.md](UPGRADE_ROADMAP.md) for prioritized gaps, implementation order and release gates.
+
+
+## Signed file-integrity baselines
+
+Cairn includes an opt-in Ed25519 baseline utility. It does not automatically establish trust or modify detector behavior.
+
+Create a new keypair (the private key destination must not already exist):
+
+```bash
+python baseline_cli.py keygen \
+  --private-key ~/.config/cairn/baseline-private.pem \
+  --public-key ~/.config/cairn/baseline-public.pem
+```
+
+Create a signed baseline for explicit files beneath a selected root:
+
+```bash
+python baseline_cli.py create \
+  --root /etc \
+  --path ssh/sshd_config \
+  --path sysctl.conf \
+  --private-key ~/.config/cairn/baseline-private.pem \
+  --output /var/lib/cairn/baseline.json
+```
+
+Verify the manifest using a public key obtained through a trusted, independent channel:
+
+```bash
+python baseline_cli.py verify \
+  --root /etc \
+  --manifest /var/lib/cairn/baseline.json \
+  --trusted-public-key ~/.config/cairn/baseline-public.pem
+```
+
+Verification checks the detached Ed25519 signature before comparing file hashes. Exit status is 0 when the signature and file integrity both pass, 2 when the signature is valid but one or more files differ or are unavailable, and 1 for invalid input, an untrusted key or signature failure.
+
+**Key handling:** keep the private key outside the repository and restrict access to it. The utility refuses to overwrite existing key paths. The verifier trusts only the public key supplied with `--trusted-public-key`; it does not trust a key included in the manifest. This CLI is an operator-invoked baseline workflow, not an automatic startup gate or remediation mechanism.
