@@ -1,4 +1,7 @@
-# 🔍 RootkitDetector
+# Cairn
+
+Linux system-integrity and rootkit detection toolkit.
+
 
 **An advanced Python-based rootkit detection and analysis system designed to identify kernel-level threats and suspicious system behavior on Linux and Unix-like systems.**
 
