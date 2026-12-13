@@ -88,7 +88,7 @@ def run_classical_modules():
         safe_print(f'  DKOM (atomic): {len(dkom_results)} findings')
     except Exception as e:
         findings.append(capability_unavailable('improved_dkom', e))
-        safe_print(f'  DKOM error: {e}')
+        safe_print(f'  DKOM unavailable: {type(e).__name__}')
 
     # Process detector
     try:
@@ -100,7 +100,7 @@ def run_classical_modules():
         safe_print(f'  Process: {len(proc_results)} findings')
     except Exception as e:
         findings.append(capability_unavailable('linux_process_detector', e))
-        safe_print(f'  Process error: {e}')
+        safe_print(f'  Process unavailable: {type(e).__name__}')
 
     # Network detector
     try:
@@ -112,7 +112,7 @@ def run_classical_modules():
         safe_print(f'  Network: {len(net_results)} findings')
     except Exception as e:
         findings.append(capability_unavailable('linux_network_detector', e))
-        safe_print(f'  Network error: {e}')
+        safe_print(f'  Network unavailable: {type(e).__name__}')
 
     # ELF hook scanner
     try:
@@ -124,7 +124,7 @@ def run_classical_modules():
         safe_print(f'  VDSO/ELF: {len(elf_results)} findings')
     except Exception as e:
         findings.append(capability_unavailable('elf_hook_scanner', e))
-        safe_print(f'  ELF error: {e}')
+        safe_print(f'  ELF unavailable: {type(e).__name__}')
 
     # Kernel integrity
     try:
@@ -136,7 +136,7 @@ def run_classical_modules():
         safe_print(f'  Kernel: {len(kern_results)} findings')
     except Exception as e:
         findings.append(capability_unavailable('kernel_integrity', e))
-        safe_print(f'  Kernel error: {e}')
+        safe_print(f'  Kernel unavailable: {type(e).__name__}')
 
     # Expert improvement modules
     for cls, name, src in [
@@ -157,7 +157,7 @@ def run_classical_modules():
             safe_print(f'  {name}: {len(results)} findings')
         except Exception as e:
             findings.append(capability_unavailable(cls.__name__, e))
-            safe_print(f'  {name} error: {e}')
+            safe_print(f'  {name} unavailable: {type(e).__name__}')
 
     return findings
 
@@ -172,7 +172,7 @@ def run_lstm_inference(findings):
         lstm_results['test_acc'] = model_data.get('test_acc', 'unknown')
     except Exception as e:
         lstm_results['loaded'] = False
-        lstm_results['error'] = str(e)
+        lstm_results['error'] = type(e).__name__
 
     return lstm_results
 
