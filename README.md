@@ -385,6 +385,18 @@ python baseline_cli.py verify \
   --trusted-public-key ~/.config/cairn/baseline-public.pem
 ```
 
+For a key-rotation overlap, pass both independently provisioned public keys. Keep the old key trusted for existing manifests while new baselines are signed with the replacement private key:
+
+```bash
+python baseline_cli.py verify \
+  --root /etc \
+  --manifest /var/lib/cairn/baseline.json \
+  --trusted-public-key ~/.config/cairn/old-public.pem \
+  --trusted-public-key ~/.config/cairn/new-public.pem
+```
+
+After manifests signed by the retiring key are no longer needed, remove that public key from the trusted set. Verification accepts at most 16 distinct public keys; it does not distribute, revoke or automatically rotate keys.
+
 Verification checks the detached Ed25519 signature before comparing file hashes. Exit status is 0 when the signature and file integrity both pass, 2 when the signature is valid but one or more files differ or are unavailable, and 1 for invalid input, an untrusted key or signature failure.
 
 **Key handling:** keep the private key outside the repository and restrict access to it. The utility refuses to overwrite existing key paths. The verifier trusts only the public key supplied with `--trusted-public-key`; it does not trust a key included in the manifest. This CLI is an operator-invoked baseline workflow, not an automatic startup gate or remediation mechanism.
