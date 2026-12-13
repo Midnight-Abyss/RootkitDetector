@@ -1,4 +1,4 @@
-# 🔍 RootkitDetector
+# Cairn
 
 **An advanced Python-based rootkit detection and analysis system designed to identify kernel-level threats and suspicious system behavior on Linux and Unix-like systems.**
 
@@ -23,8 +23,8 @@
 
 ### 1. Clone the Repository
 ```bash
-git clone https://github.com/M-Inc-lab/RootkitDetector.git
-cd RootkitDetector
+git clone https://github.com/Midnight-Abyss/cairn.git
+cd cairn
 ```
 
 ### 2. Create Virtual Environment
@@ -84,7 +84,7 @@ sudo python rootkit_detector.py --modules
 ## 📂 Project Structure
 
 ```
-RootkitDetector/
+cairn/
 ├── rootkit_detector.py          # Main entry point
 ├── detector/
 │   ├── __init__.py
