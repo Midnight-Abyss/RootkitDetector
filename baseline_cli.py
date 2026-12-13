@@ -34,7 +34,7 @@ def build_parser() -> argparse.ArgumentParser:
     verify = commands.add_parser("verify", help="verify a manifest and its files")
     verify.add_argument("--root", required=True)
     verify.add_argument("--manifest", required=True)
-    verify.add_argument("--trusted-public-key", required=True)
+    verify.add_argument("--trusted-public-key", action="append", required=True,\n                        help="trusted Ed25519 public key (repeat during rotation; max 16)")
     return parser
 
 
