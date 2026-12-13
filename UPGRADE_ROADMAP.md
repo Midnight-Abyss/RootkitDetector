@@ -42,3 +42,11 @@ No shell injection surface in collectors, safe model loading, deterministic test
 - Removed remediation text that instructed operators to set kptr_restrict to 0. Findings now direct operators to review existing lockdown policy without weakening symbol restrictions.
 
 This slice is committed to `main`. CI and regression-test status are tracked in the implementation batch report; unresolved higher-priority roadmap items remain open.
+
+
+## Implementation update — 2026-12-13 (collector capability reporting)
+
+- Exceptions from classical and expert collectors now produce explicit `CAPABILITY_UNAVAILABLE` informational findings rather than disappearing from the result set.
+- The report records the collector and exception class without copying exception messages that may contain host paths or other sensitive details.
+- The finding explicitly states that incomplete telemetry is not evidence of a clean host.
+- Added focused tests and included them in the CI test command.
