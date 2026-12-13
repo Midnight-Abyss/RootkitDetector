@@ -76,3 +76,26 @@ def test_baseline_rejects_symlinks(tmp_path):
     (root / "linked.conf").symlink_to(root / "kernel.conf")
     with pytest.raises(ValueError, match="symbolic links"):
         create_baseline(root, ["linked.conf"], private_key, tmp_path / "baseline.json")
+
+
+def test_private_key_loader_rejects_group_or_world_readable_permissions(tmp_path):
+    if os.name != "posix":
+        pytest.skip("POSIX mode-bit enforcement is not available on Windows")
+    root, private_key, _, _ = _fixture(tmp_path)
+    os.chmod(private_key, 0o644)
+    with pytest.raises(ValueError, match="permissions"):
+        create_baseline(root, ["kernel.conf"], private_key, tmp_path / "baseline.json")
+
+
+def test_key_loader_rejects_symlink_paths(tmp_path):
+    root, private_key, public_key, _ = _fixture(tmp_path)
+    alias = tmp_path / "private-alias.pem"
+    alias.symlink_to(private_key)
+    with pytest.raises(ValueError, match="symbolic links"):
+        create_baseline(root, ["kernel.conf"], alias, tmp_path / "baseline.json")
+    public_alias = tmp_path / "public-alias.pem"
+    public_alias.symlink_to(public_key)
+    manifest = tmp_path / "baseline.json"
+    create_baseline(root, ["kernel.conf"], private_key, manifest)
+    with pytest.raises(ValueError, match="symbolic links"):
+        verify_baseline(root, manifest, public_alias)
