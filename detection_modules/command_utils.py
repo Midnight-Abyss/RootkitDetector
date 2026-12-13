@@ -19,8 +19,19 @@ def run_command(args: Iterable[str], timeout: float = 5.0) -> str:
     ):
         return ""
     bounded_timeout = min(float(timeout), MAX_COMMAND_TIMEOUT_SECONDS)
-    argv = [str(arg) for arg in args]
-    if not argv or not shutil.which(argv[0]):
+    try:
+        argv = [str(arg) for arg in args]
+    except (TypeError, ValueError):
+        return ""
+    # Keep detector subprocesses bounded even when a caller supplies hostile
+    # or accidentally unbounded argument data.
+    if (
+        not argv
+        or len(argv) > 128
+        or any("\\x00" in arg or len(arg) > 4096 for arg in argv)
+        or not argv[0]
+        or not shutil.which(argv[0])
+    ):
         return ""
     try:
         result = subprocess.run(
