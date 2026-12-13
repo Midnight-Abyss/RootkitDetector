@@ -76,6 +76,10 @@ class KernelIntegrityChecker:
             for fn in key_funcs:
                 if fn in syms:
                     addr = int(syms[fn], 16)
+                    # kptr_restrict commonly masks addresses as zero. A masked
+                    # symbol is unavailable evidence, not a low-address anomaly.
+                    if addr == 0:
+                        continue
                     # Kernel text should be above PAGE_OFFSET (~0xffffffff80000000 on x86_64)
                     if addr < 0x1000000000:  # suspiciously low
                         findings.append({
