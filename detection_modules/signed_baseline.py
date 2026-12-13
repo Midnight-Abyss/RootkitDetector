@@ -111,15 +111,46 @@ def generate_keypair(private_key_path: str | Path, public_key_path: str | Path) 
     return _key_id(public_key)
 
 
+def _read_key_file(path: str | Path, *, private: bool) -> bytes:
+    key_path = Path(path).expanduser()
+    if key_path.is_symlink():
+        raise ValueError("key files must not be symbolic links")
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(key_path, flags)
+    try:
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode):
+            raise ValueError("key path must be a regular file")
+        if private and os.name == "posix" and info.st_mode & 0o077:
+            raise ValueError("private key permissions must not grant group or other access")
+        if info.st_size > 65536:
+            raise ValueError("key file exceeds the 64 KiB limit")
+        chunks = []
+        total = 0
+        while True:
+            chunk = os.read(fd, 8192)
+            if not chunk:
+                break
+            total += len(chunk)
+            if total > 65536:
+                raise ValueError("key file exceeds the 64 KiB limit")
+            chunks.append(chunk)
+        return b"".join(chunks)
+    finally:
+        os.close(fd)
+
+
 def _load_private_key(path: str | Path) -> Ed25519PrivateKey:
-    key = serialization.load_pem_private_key(Path(path).read_bytes(), password=None)
+    key = serialization.load_pem_private_key(
+        _read_key_file(path, private=True), password=None
+    )
     if not isinstance(key, Ed25519PrivateKey):
         raise ValueError("private key must be Ed25519")
     return key
 
 
 def _load_public_key(path: str | Path) -> Ed25519PublicKey:
-    key = serialization.load_pem_public_key(Path(path).read_bytes())
+    key = serialization.load_pem_public_key(_read_key_file(path, private=False))
     if not isinstance(key, Ed25519PublicKey):
         raise ValueError("trusted public key must be Ed25519")
     return key
