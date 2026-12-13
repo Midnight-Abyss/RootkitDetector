@@ -99,3 +99,31 @@ def test_key_loader_rejects_symlink_paths(tmp_path):
     create_baseline(root, ["kernel.conf"], private_key, manifest)
     with pytest.raises(ValueError, match="symbolic links"):
         verify_baseline(root, manifest, public_alias)
+
+
+def test_baseline_verifies_during_trusted_key_rotation(tmp_path):
+    root, old_private, old_public, _ = _fixture(tmp_path)
+    manifest = tmp_path / "baseline.json"
+    create_baseline(root, ["kernel.conf"], old_private, manifest)
+
+    new_private = tmp_path / "keys" / "new-private.pem"
+    new_public = tmp_path / "keys" / "new-public.pem"
+    generate_keypair(new_private, new_public)
+
+    # During rotation, both the retiring and replacement public keys are trusted.
+    result = verify_baseline(root, manifest, [old_public, new_public])
+    assert result["valid_signature"] is True
+    assert result["integrity_ok"] is True
+
+    with pytest.raises(ValueError, match="not in the configured trusted key set"):
+        verify_baseline(root, manifest, [new_public])
+
+
+def test_baseline_rejects_duplicate_or_excessive_trusted_keys(tmp_path):
+    root, private_key, public_key, _ = _fixture(tmp_path)
+    manifest = tmp_path / "baseline.json"
+    create_baseline(root, ["kernel.conf"], private_key, manifest)
+    with pytest.raises(ValueError, match="duplicate trusted public key"):
+        verify_baseline(root, manifest, [public_key, public_key])
+    with pytest.raises(ValueError, match="between 1 and 16"):
+        verify_baseline(root, manifest, [public_key] * 17)
