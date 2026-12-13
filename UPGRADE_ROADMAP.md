@@ -34,3 +34,11 @@ Prioritize fixes that reduce false positives or unsafe collection first. Impleme
 
 ## Exit criteria
 No shell injection surface in collectors, safe model loading, deterministic tests, explicit capability reporting and evidence-backed severity.
+
+
+## Implementation update — 2026-12-13
+
+### Kernel diagnostic safety
+- Removed remediation text that instructed operators to set kptr_restrict to 0. Findings now direct operators to review existing lockdown policy without weakening symbol restrictions.
+
+This slice is committed to `main`. CI and regression-test status are tracked in the implementation batch report; unresolved higher-priority roadmap items remain open.
