@@ -26,7 +26,7 @@ Linux system-integrity and rootkit detection toolkit.
 
 ### 1. Clone the Repository
 ```bash
-git clone https://github.com/M-Inc-lab/RootkitDetector.git
+git clone https://github.com/Midnight-Abyss/cairn.git
 cd RootkitDetector
 ```
 
