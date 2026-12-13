@@ -50,3 +50,10 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - The report records the collector and exception class without copying exception messages that may contain host paths or other sensitive details.
 - The finding explicitly states that incomplete telemetry is not evidence of a clean host.
 - Added focused tests and included them in the CI test command.
+
+
+## Implementation update — 2026-12-13 (host diagnostic redaction)
+
+- Classical detector exception logs now report the exception class rather than the raw exception message, preventing host paths and other environment details from being echoed to stdout.
+- LSTM model-load diagnostics now use the exception class for the same reason.
+- Structured `CAPABILITY_UNAVAILABLE` findings continue to identify the failing collector without treating missing telemetry as a clean-host result.
