@@ -258,6 +258,8 @@ def verify_baseline(
         or not payload["files"]
         or len(payload["files"]) > 10000
         or not isinstance(signature_text, str)
+        or not isinstance(payload.get("key_id"), str)
+        or not re.fullmatch(r"[0-9a-f]{16}", payload["key_id"])
     ):
         raise ValueError("baseline manifest schema is invalid")
 
