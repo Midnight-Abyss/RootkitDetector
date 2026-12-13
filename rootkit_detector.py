@@ -39,6 +39,7 @@ from detection_modules.improved_dkom import AtomicDKOMValidator
 from detection_modules.improved_rce import ImprovedRCE
 from detection_modules.hannah_improvements import CR4SMEPChecker, PartialSSDTDetector, IOMMUdmachecker, KTMAtomicSnapshot
 from detection_modules.grifter_improvements import XORObfuscatedLoaderDetector, EGGCrackerHunter, TPMAttestationChecker
+from detection_modules.capability_reporting import capability_unavailable
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = Path(os.environ.get('ROOTKIT_DETECTOR_DATA_DIR', str(BASE_DIR / 'data'))).expanduser()
@@ -63,24 +64,6 @@ def compute_file_hash(path):
     except Exception:
         return 'unavailable'
 
-def _capability_unavailable(module: str, error: Exception) -> dict:
-    """Represent missing telemetry explicitly; it is never a clean-scan result."""
-    return {
-        'type': 'CAPABILITY_UNAVAILABLE',
-        'module': module,
-        'source': module,
-        'availability': 'unavailable',
-        'severity': 'INFO',
-        'title': f'{module} telemetry unavailable',
-        'detail': (
-            'The collector did not complete. This is not evidence that the host is clean. '
-            f'Failure class: {type(error).__name__}.'
-        ),
-        'fix': 'Review host permissions, procfs availability and collector dependencies, then rerun.',
-        'objects': [],
-    }
-
-
 def run_classical_modules():
     findings = []
     if platform.system() != 'Linux':
@@ -104,7 +87,7 @@ def run_classical_modules():
             findings.append(r)
         safe_print(f'  DKOM (atomic): {len(dkom_results)} findings')
     except Exception as e:
-        findings.append(_capability_unavailable('improved_dkom', e))
+        findings.append(capability_unavailable('improved_dkom', e))
         safe_print(f'  DKOM error: {e}')
 
     # Process detector
@@ -116,7 +99,7 @@ def run_classical_modules():
             findings.append(r)
         safe_print(f'  Process: {len(proc_results)} findings')
     except Exception as e:
-        findings.append(_capability_unavailable('linux_process_detector', e))
+        findings.append(capability_unavailable('linux_process_detector', e))
         safe_print(f'  Process error: {e}')
 
     # Network detector
@@ -128,7 +111,7 @@ def run_classical_modules():
             findings.append(r)
         safe_print(f'  Network: {len(net_results)} findings')
     except Exception as e:
-        findings.append(_capability_unavailable('linux_network_detector', e))
+        findings.append(capability_unavailable('linux_network_detector', e))
         safe_print(f'  Network error: {e}')
 
     # ELF hook scanner
@@ -140,7 +123,7 @@ def run_classical_modules():
             findings.append(r)
         safe_print(f'  VDSO/ELF: {len(elf_results)} findings')
     except Exception as e:
-        findings.append(_capability_unavailable('elf_hook_scanner', e))
+        findings.append(capability_unavailable('elf_hook_scanner', e))
         safe_print(f'  ELF error: {e}')
 
     # Kernel integrity
@@ -152,7 +135,7 @@ def run_classical_modules():
             findings.append(r)
         safe_print(f'  Kernel: {len(kern_results)} findings')
     except Exception as e:
-        findings.append(_capability_unavailable('kernel_integrity', e))
+        findings.append(capability_unavailable('kernel_integrity', e))
         safe_print(f'  Kernel error: {e}')
 
     # Expert improvement modules
@@ -173,7 +156,7 @@ def run_classical_modules():
                 findings.append(r)
             safe_print(f'  {name}: {len(results)} findings')
         except Exception as e:
-            findings.append(_capability_unavailable(cls.__name__, e))
+            findings.append(capability_unavailable(cls.__name__, e))
             safe_print(f'  {name} error: {e}')
 
     return findings
