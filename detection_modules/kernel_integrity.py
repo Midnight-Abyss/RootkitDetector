@@ -88,7 +88,7 @@ class KernelIntegrityChecker:
                             "severity": "CRITICAL",
                             "title": f"{fn} at suspiciously low address 0x{addr:x}",
                             "detail": f"Address {hex(addr)} is below normal kernel range",
-                            "fix": f"Compare with known-good /boot/System.map-{uname} output",
+                            "fix": "Compare with a trusted System.map for the running kernel.",
                             "objects": [fn],
                         })
         except Exception as e:
