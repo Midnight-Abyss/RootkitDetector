@@ -138,3 +138,19 @@ def test_baseline_rejects_non_string_signer_key_identifier(tmp_path):
     manifest.write_text(json.dumps(payload), encoding="utf-8")
     with pytest.raises(ValueError, match="schema is invalid"):
         verify_baseline(root, manifest, public_key)
+
+
+def test_baseline_rejects_duplicate_json_keys_before_signature_validation(tmp_path):
+    root, _, public_key, _ = _fixture(tmp_path)
+    manifest = tmp_path / "ambiguous.json"
+    manifest.write_text('{"format":"cairn-signed-baseline","format":"other"}', encoding="utf-8")
+    with pytest.raises(ValueError, match="unambiguous bounded JSON"):
+        verify_baseline(root, manifest, public_key)
+
+
+def test_baseline_rejects_oversized_manifest_before_parsing(tmp_path):
+    root, _, public_key, _ = _fixture(tmp_path)
+    manifest = tmp_path / "oversized.json"
+    manifest.write_bytes(b" " * (10 * 1024 * 1024 + 1))
+    with pytest.raises(ValueError, match="unambiguous bounded JSON"):
+        verify_baseline(root, manifest, public_key)
