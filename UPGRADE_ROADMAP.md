@@ -96,3 +96,8 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - This enables an explicit overlap window: distribute and verify the replacement public key independently, trust both old and new keys during migration, create new manifests with the replacement private key, then remove the retiring public key after old manifests are no longer required.
 - The utility does not automate trust distribution, revoke compromised keys, or manage a key registry. Operators remain responsible for securely provisioning the trusted key set.
 - Regression tests cover old-key verification during overlap, rejection after retiring the old key, duplicate keys, the 16-key bound and CLI multi-key operation.
+
+## Implementation update — 2026-12-14 (signed baseline parser hardening)
+
+- Signed baseline manifests are now size-bounded to 10 MiB and parsed with duplicate-JSON-key rejection before schema or signature processing.
+- This removes ambiguous JSON representations from the trust boundary; trusted-key distribution, revocation, and detector-startup enforcement remain operator-managed/open.
