@@ -60,8 +60,33 @@ def _atomic_write(path: Path, data: bytes, mode: int = 0o600) -> None:
         raise
 
 
+def _write_new_file(path: Path, data: bytes, mode: int) -> None:
+    """Create a key file without replacing an existing path or following a symlink."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(path, flags, mode)
+    try:
+        if hasattr(os, "fchmod"):
+            os.fchmod(fd, mode)
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(data)
+            stream.flush()
+            os.fsync(stream.fileno())
+    except BaseException:
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+        path.unlink(missing_ok=True)
+        raise
+
+
 def generate_keypair(private_key_path: str | Path, public_key_path: str | Path) -> str:
-    """Generate an Ed25519 keypair; private key is written with owner-only mode."""
+    """Generate an Ed25519 keypair without overwriting pre-existing key files."""
+    private_path = Path(private_key_path).expanduser()
+    public_path = Path(public_key_path).expanduser()
+    if private_path.resolve() == public_path.resolve():
+        raise ValueError("private and public key paths must be different")
     private_key = Ed25519PrivateKey.generate()
     public_key = private_key.public_key()
     private_pem = private_key.private_bytes(
@@ -73,8 +98,16 @@ def generate_keypair(private_key_path: str | Path, public_key_path: str | Path) 
         encoding=serialization.Encoding.PEM,
         format=serialization.PublicFormat.SubjectPublicKeyInfo,
     )
-    _atomic_write(Path(private_key_path), private_pem, 0o600)
-    _atomic_write(Path(public_key_path), public_pem, 0o644)
+    created = []
+    try:
+        _write_new_file(private_path, private_pem, 0o600)
+        created.append(private_path)
+        _write_new_file(public_path, public_pem, 0o644)
+        created.append(public_path)
+    except BaseException:
+        for path in created:
+            path.unlink(missing_ok=True)
+        raise
     return _key_id(public_key)
 
 
