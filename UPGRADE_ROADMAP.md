@@ -57,3 +57,10 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Classical detector exception logs now report the exception class rather than the raw exception message, preventing host paths and other environment details from being echoed to stdout.
 - LSTM model-load diagnostics now use the exception class for the same reason.
 - Structured `CAPABILITY_UNAVAILABLE` findings continue to identify the failing collector without treating missing telemetry as a clean-host result.
+
+
+## Implementation update — 2026-12-13 (masked kernel symbol false-positive guard)
+
+- Syscall address checks now skip zero-valued kallsyms entries, which are commonly masked by kernel pointer restrictions and do not provide address evidence.
+- Non-zero low addresses remain suspicious and retain the existing finding behavior.
+- Added regression fixtures for a fully masked syscall symbol set and a non-zero low-address control case. This does not replace a signed baseline or broader false-positive corpus.
