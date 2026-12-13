@@ -101,3 +101,8 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 
 - Signed baseline manifests are now size-bounded to 10 MiB and parsed with duplicate-JSON-key rejection before schema or signature processing.
 - This removes ambiguous JSON representations from the trust boundary; trusted-key distribution, revocation, and detector-startup enforcement remain operator-managed/open.
+
+
+## Cloud experimentation plan — 2026-12-14
+
+A project-specific alternatives matrix and prioritized, non-linear implementation path is maintained in [docs/EXPERIMENTAL_ALTERNATIVES.md](docs/EXPERIMENTAL_ALTERNATIVES.md). The plan separates low-risk local contract work, opt-in cloud prototypes, and production-only validation. No paid AWS resources or external provider accounts were provisioned as part of this planning commit. Local/offline behavior remains the baseline; provider migrations require parity tests and explicit operational approval.
