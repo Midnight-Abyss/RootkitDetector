@@ -88,3 +88,11 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 ### Signed-baseline key-loading hardening
 - Private-key loading now rejects symbolic links, non-regular files, oversized key files and POSIX permissions that grant group/other access. Reads are bounded and use a no-follow file descriptor where supported.
 - Added regression tests for insecure private-key mode bits and symlinked private/public key paths.
+
+
+### Signed-baseline trusted-key rotation
+- Verification now accepts a bounded set of 1–16 independently supplied trusted Ed25519 public keys and selects the signer by the manifest's key identifier.
+- Duplicate trusted keys and untrusted signer IDs are rejected. The CLI accepts repeated `--trusted-public-key` arguments.
+- This enables an explicit overlap window: distribute and verify the replacement public key independently, trust both old and new keys during migration, create new manifests with the replacement private key, then remove the retiring public key after old manifests are no longer required.
+- The utility does not automate trust distribution, revoke compromised keys, or manage a key registry. Operators remain responsible for securely provisioning the trusted key set.
+- Regression tests cover old-key verification during overlap, rejection after retiring the old key, duplicate keys, the 16-key bound and CLI multi-key operation.
