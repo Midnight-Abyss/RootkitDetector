@@ -70,3 +70,27 @@ def test_keygen_rejects_same_private_and_public_path(tmp_path, capsys):
                  "--public-key", str(key_path)]) == 1
     assert not key_path.exists()
     assert "must be different" in capsys.readouterr().err
+
+
+def test_cli_accepts_multiple_trusted_keys_during_rotation(tmp_path, capsys):
+    root = tmp_path / "root"
+    root.mkdir()
+    (root / "config").write_text("secure=1\n", encoding="utf-8")
+    old_private, old_public = tmp_path / "old-private.pem", tmp_path / "old-public.pem"
+    new_private, new_public = tmp_path / "new-private.pem", tmp_path / "new-public.pem"
+    manifest = tmp_path / "baseline.json"
+
+    assert main(["keygen", "--private-key", str(old_private),
+                 "--public-key", str(old_public)]) == 0
+    capsys.readouterr()
+    assert main(["keygen", "--private-key", str(new_private),
+                 "--public-key", str(new_public)]) == 0
+    capsys.readouterr()
+    assert main(["create", "--root", str(root), "--path", "config",
+                 "--private-key", str(old_private), "--output", str(manifest)]) == 0
+    capsys.readouterr()
+
+    assert main(["verify", "--root", str(root), "--manifest", str(manifest),
+                 "--trusted-public-key", str(old_public),
+                 "--trusted-public-key", str(new_public)]) == 0
+    assert json.loads(capsys.readouterr().out)["valid_signature"] is True
