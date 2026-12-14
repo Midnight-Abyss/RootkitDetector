@@ -64,3 +64,9 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Removed randomized per-detector sleep jitter from the classical scan pipeline. It did not improve detection or safety and made scan timing less reproducible.
 - Collection order and findings remain unchanged; this is a determinism/latency cleanup, not a detection-coverage increase.
 - Validation is pending the CI run for commit `18329cea7312bbb5bc844bf30c204d8cfcd02947`.
+
+## Implementation update — 2026-12-14 (network indicator precision)
+
+- Removed broad public/private address-prefix matching from the network detector. Those prefixes are not authoritative C2 intelligence and generated unsupported high-severity findings.
+- The detector now matches established peer addresses only against explicitly supplied, exact IP indicators; invalid indicator configuration fails closed. No feed, DNS lookup or external network request is introduced.
+- Added regression coverage for exact-match detection, unconfigured broad-prefix non-matches and invalid indicator rejection. Detection quality still depends on the provenance and freshness of indicators supplied by the operator.
