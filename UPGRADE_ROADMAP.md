@@ -57,3 +57,10 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Classical detector exception logs now report the exception class rather than the raw exception message, preventing host paths and other environment details from being echoed to stdout.
 - LSTM model-load diagnostics now use the exception class for the same reason.
 - Structured `CAPABILITY_UNAVAILABLE` findings continue to identify the failing collector without treating missing telemetry as a clean-host result.
+
+
+## Implementation update — 2026-12-14 (deterministic collection)
+
+- Removed randomized per-detector sleep jitter from the classical scan pipeline. It did not improve detection or safety and made scan timing less reproducible.
+- Collection order and findings remain unchanged; this is a determinism/latency cleanup, not a detection-coverage increase.
+- Validation is pending the CI run for commit `18329cea7312bbb5bc844bf30c204d8cfcd02947`.
