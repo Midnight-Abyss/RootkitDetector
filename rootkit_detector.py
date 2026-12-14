@@ -149,7 +149,7 @@ def run_classical_modules():
         (TPMAttestationChecker,   'TPM Attest.',        'grifter_improvements'),
     ]:
         try:
-            import random; time.sleep(random.uniform(0.05, 0.3))  # jitter
+            # Keep collection deterministic; timing jitter obscures reproducibility.
             results = cls().scan()
             for r in results:
                 r['source'] = src
