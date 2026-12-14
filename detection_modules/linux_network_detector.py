@@ -9,6 +9,7 @@ Detects:
   5. ARP anomalies (duplicate IPs, suspicious MACs)
 """
 
+import ipaddress
 import re
 from detection_modules.command_utils import run_command
 from pathlib import Path
@@ -33,8 +34,17 @@ class NetAnomaly:
 
 
 class LinuxNetworkDetector:
-    def __init__(self):
+    def __init__(self, suspicious_destinations=None):
         self.findings = []
+        # Only operator-supplied exact IP indicators are actionable. Broad
+        # address prefixes are not threat intelligence and create false positives.
+        try:
+            self.suspicious_destinations = frozenset(
+                str(ipaddress.ip_address(value))
+                for value in (suspicious_destinations or ())
+            )
+        except ValueError as exc:
+            raise ValueError("suspicious destinations must contain valid IP addresses") from exc
 
     def scan(self):
         self._check_hidden_listeners()
@@ -148,25 +158,32 @@ class LinuxNetworkDetector:
             pass
 
     def _check_suspicious_destinations(self):
-        """Flag connections to known C2/suspicious IP ranges."""
-        suspicious_ranges = [
-            "45.", "91.", "185.", "103.", "104.", "192.42.113",
-            "10.0.0.", "10.1.1.", "172.16.",  # common internal C2
-        ]
+        """Match established peers against operator-supplied exact IP indicators.
+
+        Generic public/private network prefixes are deliberately not treated as
+        C2 intelligence. Supply exact, independently sourced indicators when
+        constructing the detector; no indicator feed or network lookup is used.
+        """
+        if not self.suspicious_destinations:
+            return
         try:
             output = run_command(["ss", "-tnp"])
             for line in output.splitlines()[1:]:
-                if "ESTAB" not in line:
+                parts = line.split()
+                if len(parts) < 5 or "ESTAB" not in parts:
                     continue
-                for rang in suspicious_ranges:
-                    if rang in line:
-                        a = NetAnomaly(
-                            f"Connection to suspicious range {rang}: {line.strip()}",
-                            severity="HIGH",
-                            module="LinuxNetwork"
-                        )
-                        self.findings.append(a)
-                        break
+                endpoint = parts[4]
+                address = endpoint.rsplit(":", 1)[0].strip("[]")
+                try:
+                    peer_ip = str(ipaddress.ip_address(address))
+                except ValueError:
+                    continue
+                if peer_ip in self.suspicious_destinations:
+                    self.findings.append(NetAnomaly(
+                        f"Established peer {peer_ip} matches an operator-supplied exact IP indicator",
+                        severity="HIGH",
+                        module="LinuxNetwork"
+                    ))
         except Exception:
             pass
 
