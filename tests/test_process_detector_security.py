@@ -304,3 +304,25 @@ def test_missing_procfs_ppid_is_inconclusive(monkeypatch):
     assert finding["module"] == "LinuxProcessTelemetry"
     assert "Missing procfs PPid field" in finding["detail"]
     assert "inconclusive" in finding["detail"]
+
+
+def test_zombie_analysis_reports_missing_or_malformed_ppid_as_inconclusive(monkeypatch):
+    detector = process_detector.LinuxProcessDetector()
+    monkeypatch.setattr(
+        process_detector,
+        "run_command",
+        lambda _args: "root 781 Z 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0",
+    )
+    monkeypatch.setattr(
+        detector,
+        "_read_file",
+        lambda _path, _default="": "Name:\tzombie\\nPPid:\tinvalid\\n",
+    )
+
+    detector._check_zombies()
+
+    assert len(detector.findings) == 1
+    finding = detector.findings[0].to_dict()
+    assert finding["module"] == "LinuxProcessTelemetry"
+    assert "PPid field" in finding["detail"]
+    assert "inconclusive" in finding["detail"]
