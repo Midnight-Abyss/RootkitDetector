@@ -104,3 +104,21 @@ def test_hidden_process_serializers_keep_each_process_own_redacted_argv(monkeypa
     assert "secret-777" not in str(second)
     assert "[REDACTED]" in first["detail"]
     assert "[REDACTED]" in second["detail"]
+
+
+def test_redaction_consumes_quoted_multiword_credential_values():
+    command = (
+        'agent API_KEY="secret value with spaces" '
+        "AWS_SECRET_ACCESS_KEY='another credential value' "
+        '--client-secret "third secret value"'
+    )
+
+    redacted = process_detector.redact_command_line(command)
+
+    for secret in [
+        "secret value with spaces",
+        "another credential value",
+        "third secret value",
+    ]:
+        assert secret not in redacted
+    assert redacted.count("[REDACTED]") == 3
