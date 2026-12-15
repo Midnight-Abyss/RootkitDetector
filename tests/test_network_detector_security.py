@@ -208,3 +208,26 @@ def test_udp_procfs_ports_are_not_compared_to_tcp_listener_output(monkeypatch):
 
     detector._check_hidden_listeners()
     assert not any("hidden listener" in finding.detail for finding in detector.findings)
+
+
+def test_proc_established_tcp_socket_is_not_reported_as_hidden_listener(monkeypatch):
+    detector = network_detector.LinuxNetworkDetector()
+    # State 01 is ESTABLISHED, not LISTEN (0A).
+    tcp_data = (
+        "sl local_address rem_address st\n"
+        "0: 00000000:0050 0100007F:C350 01\n"
+    )
+    tcp6_data = "sl local_address rem_address st\n"
+    monkeypatch.setattr(
+        detector,
+        "_read_file",
+        lambda path: tcp_data if path.endswith("/tcp") else tcp6_data,
+    )
+    monkeypatch.setattr(
+        network_detector,
+        "run_command",
+        lambda _args: "State Recv-Q Send-Q Local Address:Port Peer Address:Port Process\n",
+    )
+
+    detector._check_hidden_listeners()
+    assert not any("hidden listener" in finding.detail for finding in detector.findings)
