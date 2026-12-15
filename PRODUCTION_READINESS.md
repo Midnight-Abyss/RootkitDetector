@@ -9,7 +9,7 @@ See [BUILD.md](BUILD.md) for the current build instructions and capability bound
 - CI compiles the Python sources, runs focused security tests and builds the unprivileged development image.
 - The detector reports userspace observations and capability limitations rather than claiming complete kernel visibility.
 - The synthetic LSTM checkpoint is inspected as metadata only; live inference is disabled until a validated telemetry-to-feature pipeline exists.
-- Current branch head: `87dd7c934a0b48c3b80eba0f6d0e471bd01b1921`.
+- Current branch head: `b4bcc4489e8f9af7d6d33e2b15d429bd5692ff79`.
 
 ## Remaining Tier 4 gates
 1. Design and independently review a least-privilege host collector with explicit kernel/distribution support.
