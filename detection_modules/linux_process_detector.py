@@ -230,11 +230,21 @@ class LinuxProcessDetector:
                     state = parts[2] if len(parts) > 2 else "Z"
                     # Zombies should have ppid=1 or init, otherwise parent died abnormally
                     status = self._read_file(f"/proc/{pid}/status", "")
-                    ppid = 0
+                    ppid_value = None
                     for line2 in status.splitlines():
                         if line2.startswith("PPid:"):
-                            ppid = int(line2.split()[1])
+                            fields = line2.split()
+                            ppid_value = fields[1] if len(fields) == 2 else ""
                             break
+                    if ppid_value is None or not ppid_value.isdecimal():
+                        self.findings.append(ProcessAnomaly(
+                            pid, "zombie",
+                            "Missing or malformed procfs PPid field; zombie analysis is inconclusive",
+                            severity="MEDIUM",
+                            module="LinuxProcessTelemetry",
+                        ))
+                        continue
+                    ppid = int(ppid_value)
                     if ppid != 1 and ppid != 0:
                         cmdline = self._read_file(f"/proc/{pid}/cmdline", "zombie").replace("\x00", " ")
                         safe_cmdline = redact_command_line(cmdline)
