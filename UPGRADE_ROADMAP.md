@@ -157,3 +157,11 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Permission errors and command failures now produce deduplicated medium-severity inconclusive findings rather than silent clean results.
 - Added a regression that denies each command source and verifies all three source gaps are surfaced.
 - This still cannot prove the integrity of a successful command response or the completeness of kernel telemetry.
+
+
+## Implementation update — 2026-12-15 (network listener evidence completeness)
+
+- Hidden-listener comparisons now use TCP procfs tables only, matching the TCP-only listener collector; UDP ports are no longer incorrectly compared against TCP listener output.
+- If either TCP procfs table is unavailable or malformed, the comparison is marked inconclusive and hidden-listener alerts are suppressed for that scan rather than treating partial evidence as complete.
+- Added regressions for partial procfs availability and TCP/UDP protocol mismatch.
+- Boundary: this remains a port-level comparison and does not prove address-level equivalence, kernel integrity, or complete host visibility.
