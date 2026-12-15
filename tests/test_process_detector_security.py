@@ -28,14 +28,14 @@ def test_command_line_redaction_covers_flag_assignment_bearer_and_url_secrets():
 
 def test_redaction_covers_prefixed_environment_names_and_provider_flags():
     command = (
-        "AWS_SECRET_ACCESS_KEY=aws-secret "
+        "AWS_SECRET_ACCESS_KEY=aws-cred-123 "
         "GITHUB_TOKEN=github-secret OPENAI_API_KEY=openai-secret "
         "--aws-secret-access-key cli-secret --client-secret=client-secret"
     )
 
     redacted = process_detector.redact_command_line(command)
 
-    for secret in ["aws-secret", "github-secret", "openai-secret", "cli-secret", "client-secret"]:
+    for secret in ["aws-cred-123", "github-secret", "openai-secret", "cli-secret", "client-secret"]:
         assert secret not in redacted
     assert redacted.count("[REDACTED]") == 5
     assert redacted.endswith("--aws-secret-access-key [REDACTED] --client-secret=[REDACTED]")
