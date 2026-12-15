@@ -244,7 +244,7 @@ class LinuxProcessDetector:
                     pid = int(parts[1])
                     state = parts[2] if len(parts) > 2 else "Z"
                     # Zombies should have ppid=1 or init, otherwise parent died abnormally
-                    status = self._read_file(f"/proc/{pid}/status", "")
+                    status = self._read_file(self.proc / str(pid) / "status", "")
                     ppid_value = None
                     for line2 in status.splitlines():
                         if line2.startswith("PPid:"):
