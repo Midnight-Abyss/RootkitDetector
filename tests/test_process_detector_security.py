@@ -523,3 +523,23 @@ def test_full_process_scan_runs_against_isolated_procfs_without_host_process_rea
         ["ps", "-eo", "pid", "--no-headers"],
         ["ps", "aux", "--state", "Z", "--no-headers"],
     ]
+
+
+
+def test_python_config_flag_is_not_misclassified_as_inline_code(tmp_path):
+    proc_root = tmp_path / "proc"
+    process = proc_root / "404"
+    process.mkdir(parents=True)
+    (process / "status").write_text("Name:\tpython\n", encoding="utf-8")
+    cmdline = process / "cmdline"
+
+    cmdline.write_bytes(b"python\\x00app.py\\x00--config\\x00/tmp/app.conf")
+    ordinary = process_detector.LinuxProcessDetector(proc_root=proc_root)
+    ordinary._check_suspicious_names()
+    assert ordinary.findings == []
+
+    cmdline.write_bytes(b"python\\x00-c\\x00print(1)")
+    inline = process_detector.LinuxProcessDetector(proc_root=proc_root)
+    inline._check_suspicious_names()
+    assert len(inline.findings) == 1
+    assert inline.findings[0].severity == "HIGH"
