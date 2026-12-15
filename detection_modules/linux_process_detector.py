@@ -22,7 +22,7 @@ _SECRET_ARGUMENT = re.compile(
     r"""(?i)(?<!\S)(--?[A-Za-z0-9_-]*(?:password|passwd|token|secret|api[-_]?key|access[-_]?key|authorization|client[-_]?secret)[A-Za-z0-9_-]*(?:=|\s+))(?:\"[^\"]*\"|'[^']*'|[^\s]+)"""
 )
 _SECRET_ASSIGNMENT = re.compile(
-    r"""(?i)\b([A-Z0-9_]*(?:password|passwd|token|secret|api[-_]?key|access[-_]?key|authorization|client[-_]?secret)[A-Z0-9_]*)\s*=\s*[^\s]+"""
+    r"""(?i)\b([A-Z0-9_]*(?:password|passwd|token|secret|api[-_]?key|access[-_]?key|authorization|client[-_]?secret)[A-Z0-9_]*)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s]+)"""
 )
 _BEARER_VALUE = re.compile(r"""(?i)\b(bearer\s+)[A-Za-z0-9._~+/=-]+""")
 _URL_SECRET = re.compile(r"""(?i)([?&](?:access_token|token|api_key|key|secret|password)=)[^&\s]+""")
