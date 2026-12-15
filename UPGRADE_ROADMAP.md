@@ -128,3 +128,9 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Fixed command-line secret redaction for environment-style assignments whose values are quoted and contain whitespace. The previous token-based pattern could redact only the first whitespace-delimited fragment and leave the remainder visible in findings.
 - Added coverage for double-quoted and single-quoted multiword assignments and quoted credential flags.
 - Redaction remains pattern-based and best-effort; unknown application-specific formats, escaped quoting conventions and secrets split across argv tokens still require separate handling.
+
+## Implementation update — 2026-12-15 (escaped credential delimiters)
+
+- Extended command-line credential redaction to consume backslash-escaped quote characters inside quoted values rather than stopping at the first escaped delimiter.
+- Added regressions for double-quoted and single-quoted values containing escaped quotes, including trailing words that must not remain visible.
+- Redaction remains pattern-based and best-effort; shell-specific encodings, multiline values, and application-specific secret formats may require additional rules.
