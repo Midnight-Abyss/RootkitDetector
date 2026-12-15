@@ -141,3 +141,11 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Reset the network detector's finding collection at the start of each scan. Repeated scans now return the current scan's findings rather than accumulating stale or duplicate entries from earlier runs.
 - Added a regression that invokes the scan twice and verifies stable one-scan output.
 - This is a result-lifecycle correction; it does not improve detection coverage or validate the underlying host telemetry.
+
+ 
+## Implementation update — 2026-12-15 (network telemetry availability)
+
+- Network detector file reads now preserve unavailable state instead of substituting an empty string. Missing or permission-denied `/proc/net` sources emit medium-severity telemetry findings marked inconclusive.
+- A failed `ss -tlnp` collection now emits an explicit telemetry finding rather than being silently treated as no listeners.
+- Added regressions for missing procfs input and denied socket-listener collection.
+- This is partial coverage: other network checks still need consistent per-source availability reporting, and successful command output is not proof that the host kernel or command is trustworthy.
