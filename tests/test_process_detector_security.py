@@ -357,3 +357,48 @@ def test_procfs_uid_outside_unsigned_32_bit_range_is_inconclusive(monkeypatch):
     finding = detector.findings[0].to_dict()
     assert finding["module"] == "LinuxProcessTelemetry"
     assert "inconclusive" in finding["detail"]
+
+
+
+def test_credential_scan_reports_process_exit_during_status_read(monkeypatch):
+    detector = process_detector.LinuxProcessDetector()
+    monkeypatch.setattr(process_detector.os, "listdir", lambda _path: ["784"])
+    monkeypatch.setattr(detector, "_read_file", lambda _path, _default="": "")
+
+    detector._check_credential_anomalies()
+
+    assert len(detector.findings) == 1
+    finding = detector.findings[0].to_dict()
+    assert finding["module"] == "LinuxProcessTelemetry"
+    assert "ProcessExitedOrProcfsUnavailable" in finding["detail"]
+    assert "PID 784" in finding["title"]
+
+
+def test_orphan_scan_reports_process_exit_during_status_read(monkeypatch):
+    detector = process_detector.LinuxProcessDetector()
+    monkeypatch.setattr(process_detector.os, "listdir", lambda _path: ["785"])
+    monkeypatch.setattr(detector, "_read_file", lambda _path, _default="": "")
+
+    detector._check_orphans()
+
+    assert len(detector.findings) == 1
+    finding = detector.findings[0].to_dict()
+    assert finding["module"] == "LinuxProcessTelemetry"
+    assert "ProcessExitedOrProcfsUnavailable" in finding["detail"]
+
+
+def test_suspicious_name_scan_reports_process_exit_during_status_read(monkeypatch):
+    detector = process_detector.LinuxProcessDetector()
+    monkeypatch.setattr(process_detector.os, "listdir", lambda _path: ["786"])
+    monkeypatch.setattr(
+        detector,
+        "_read_file",
+        lambda path, _default="": "worker --token=not-a-secret\x00" if str(path).endswith("/cmdline") else "",
+    )
+
+    detector._check_suspicious_names()
+
+    assert len(detector.findings) == 1
+    finding = detector.findings[0].to_dict()
+    assert finding["module"] == "LinuxProcessTelemetry"
+    assert "ProcessExitedOrProcfsUnavailable" in finding["detail"]
