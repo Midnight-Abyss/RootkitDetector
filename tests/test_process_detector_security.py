@@ -38,6 +38,7 @@ def test_redaction_covers_prefixed_environment_names_and_provider_flags():
     for secret in ["aws-secret", "github-secret", "openai-secret", "cli-secret", "client-secret"]:
         assert secret not in redacted
     assert redacted.count("[REDACTED]") == 5
+    assert redacted.endswith("--aws-secret-access-key [REDACTED] --client-secret=[REDACTED]")
 
 
 def test_hidden_process_finding_does_not_emit_raw_command_line_secrets(monkeypatch):
