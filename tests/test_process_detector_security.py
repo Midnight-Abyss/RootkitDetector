@@ -490,3 +490,36 @@ def test_isolated_procfs_disappearance_is_reported_as_telemetry_gap(tmp_path):
     assert finding["module"] == "LinuxProcessTelemetry"
     assert finding["severity"] == "MEDIUM"
     assert "ProcessExitedOrProcfsUnavailable" in finding["detail"]
+
+
+
+def test_full_process_scan_runs_against_isolated_procfs_without_host_process_reads(tmp_path, monkeypatch):
+    proc_root = tmp_path / "proc"
+    process = proc_root / "101"
+    process.mkdir(parents=True)
+    (process / "status").write_text(
+        "Name:\tworker\nState:\tS (sleeping)\nPPid:\t2\nUid:\t1000\t1000\t1000\t1000\n",
+        encoding="utf-8",
+    )
+    (process / "cmdline").write_bytes(b"python\\x00app.py\\x00--config\\x00/tmp/app.conf")
+
+    calls = []
+
+    def fake_run_command(args):
+        calls.append(args)
+        if args == ["ps", "-eo", "pid", "--no-headers"]:
+            return "101\\n"
+        if args == ["ps", "aux", "--state", "Z", "--no-headers"]:
+            return ""
+        raise AssertionError(f"unexpected host command: {args}")
+
+    monkeypatch.setattr(process_detector, "run_command", fake_run_command)
+    detector = process_detector.LinuxProcessDetector(proc_root=proc_root)
+
+    findings = detector.scan()
+
+    assert findings == []
+    assert calls == [
+        ["ps", "-eo", "pid", "--no-headers"],
+        ["ps", "aux", "--state", "Z", "--no-headers"],
+    ]
