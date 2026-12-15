@@ -326,3 +326,34 @@ def test_zombie_analysis_reports_missing_or_malformed_ppid_as_inconclusive(monke
     assert finding["module"] == "LinuxProcessTelemetry"
     assert "PPid field" in finding["detail"]
     assert "inconclusive" in finding["detail"]
+
+
+def test_procfs_uid_65535_is_not_misclassified_as_invalid(monkeypatch):
+    detector = process_detector.LinuxProcessDetector()
+    monkeypatch.setattr(process_detector.os, "listdir", lambda _path: ["782"])
+    monkeypatch.setattr(
+        detector,
+        "_read_file",
+        lambda _path, _default="": "Name:\tworker\nUid:\t65535 65535 65535 65535\n",
+    )
+
+    detector._check_credential_anomalies()
+
+    assert detector.findings == []
+
+
+def test_procfs_uid_outside_unsigned_32_bit_range_is_inconclusive(monkeypatch):
+    detector = process_detector.LinuxProcessDetector()
+    monkeypatch.setattr(process_detector.os, "listdir", lambda _path: ["783"])
+    monkeypatch.setattr(
+        detector,
+        "_read_file",
+        lambda _path, _default="": "Name:\tworker\nUid:\t4294967296 0 0 0\n",
+    )
+
+    detector._check_credential_anomalies()
+
+    assert len(detector.findings) == 1
+    finding = detector.findings[0].to_dict()
+    assert finding["module"] == "LinuxProcessTelemetry"
+    assert "inconclusive" in finding["detail"]
