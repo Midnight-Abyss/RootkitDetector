@@ -501,14 +501,14 @@ def test_full_process_scan_runs_against_isolated_procfs_without_host_process_rea
         "Name:\tworker\nState:\tS (sleeping)\nPPid:\t2\nUid:\t1000\t1000\t1000\t1000\n",
         encoding="utf-8",
     )
-    (process / "cmdline").write_bytes(b"python\\x00app.py\\x00--config\\x00/tmp/app.conf")
+    (process / "cmdline").write_bytes(b"python\x00app.py\\x00--config\\x00/tmp/app.conf")
 
     calls = []
 
     def fake_run_command(args):
         calls.append(args)
         if args == ["ps", "-eo", "pid", "--no-headers"]:
-            return "101\\n"
+            return "101\n"
         if args == ["ps", "aux", "--state", "Z", "--no-headers"]:
             return ""
         raise AssertionError(f"unexpected host command: {args}")
