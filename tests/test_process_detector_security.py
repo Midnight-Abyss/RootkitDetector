@@ -543,3 +543,21 @@ def test_python_config_flag_is_not_misclassified_as_inline_code(tmp_path):
     inline._check_suspicious_names()
     assert len(inline.findings) == 1
     assert inline.findings[0].severity == "HIGH"
+
+
+def test_suspicious_process_finding_redacts_credential_arguments(tmp_path):
+    proc_root = tmp_path / "proc"
+    process = proc_root / "909"
+    process.mkdir(parents=True)
+    (process / "status").write_text("Name:\tpython\n", encoding="utf-8")
+    (process / "cmdline").write_bytes(
+        b"python\x00-c\x00curl https://example.test --api-key super-secret-value"
+    )
+
+    detector = process_detector.LinuxProcessDetector(proc_root=proc_root)
+    detector._check_suspicious_names()
+
+    assert len(detector.findings) == 1
+    finding = detector.findings[0].to_dict()
+    assert "super-secret-value" not in finding["detail"]
+    assert "[REDACTED]" in finding["detail"]
