@@ -223,3 +223,10 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Credential analysis no longer substitutes a fabricated all-zero UID tuple when `/proc/<pid>/status` lacks `Uid`; it requires exactly four UID values and marks missing or malformed data inconclusive.
 - Orphan analysis likewise reports a missing `PPid` as inconclusive rather than interpreting it as PID 0.
 - Added regression tests for both absent fields. This prevents incomplete procfs records from being interpreted as valid credential or parent-process evidence.
+
+
+## Implementation update — 2026-12-15 (procfs process-churn telemetry)
+
+- Credential, orphan, and suspicious-name scans now emit an explicit medium-severity telemetry-gap finding when a PID disappears or its `/proc/<pid>/status` becomes unreadable between directory enumeration and status collection.
+- Added regression tests for the three scan paths. This avoids silently treating an incomplete per-process sample as a clean result.
+- This is intentionally reported as inconclusive telemetry, not as evidence of process hiding: normal process exit and access restrictions can produce the same observation. The scan still cannot establish kernel integrity or complete process visibility.
