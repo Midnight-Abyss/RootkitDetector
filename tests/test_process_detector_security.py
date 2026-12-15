@@ -501,7 +501,7 @@ def test_full_process_scan_runs_against_isolated_procfs_without_host_process_rea
         "Name:\tworker\nState:\tS (sleeping)\nPPid:\t2\nUid:\t1000\t1000\t1000\t1000\n",
         encoding="utf-8",
     )
-    (process / "cmdline").write_bytes(b"python\x00app.py\\x00--config\\x00/tmp/app.conf")
+    (process / "cmdline").write_bytes(b"python\x00app.py\x00--config\x00/tmp/app.conf")
 
     calls = []
 
