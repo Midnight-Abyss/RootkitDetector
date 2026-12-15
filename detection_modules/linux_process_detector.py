@@ -146,7 +146,19 @@ class LinuxProcessDetector:
 
             uid = lines.get("Uid", "0 0 0 0").split()
             if len(uid) >= 4:
-                real_uid = int(uid[0])
+                try:
+                    real_uid, effective_uid, saved_uid, filesystem_uid = (
+                        int(value) for value in uid[:4]
+                    )
+                except ValueError:
+                    name = lines.get("Name", str(pid))
+                    self.findings.append(ProcessAnomaly(
+                        pid, name,
+                        "Unable to parse procfs Uid fields; credential analysis is inconclusive",
+                        severity="MEDIUM",
+                        module="LinuxProcessTelemetry",
+                    ))
+                    continue
                 if real_uid < 0 or real_uid > 65534:
                     name = lines.get("Name", str(pid))
                     a = ProcessAnomaly(
@@ -158,8 +170,18 @@ class LinuxProcessDetector:
 
             # Check if euid != ruid but not a privileged binary
             if len(uid) >= 2:
-                real_uid = int(uid[0])
-                eff_uid = int(uid[1])
+                try:
+                    real_uid = int(uid[0])
+                    eff_uid = int(uid[1])
+                except ValueError:
+                    name = lines.get("Name", str(pid))
+                    self.findings.append(ProcessAnomaly(
+                        pid, name,
+                        "Unable to parse procfs real/effective UID fields; credential analysis is inconclusive",
+                        severity="MEDIUM",
+                        module="LinuxProcessTelemetry",
+                    ))
+                    continue
                 if eff_uid == 0 and real_uid != 0:
                     name = lines.get("Name", str(pid))
                     a = ProcessAnomaly(
@@ -211,7 +233,17 @@ class LinuxProcessDetector:
                     if ":" in line:
                         k, _, v = line.partition(":")
                         lines[k.strip()] = v.strip()
-                ppid = int(lines.get("PPid", 0))
+                try:
+                    ppid = int(lines.get("PPid", 0))
+                except ValueError:
+                    name = lines.get("Name", str(pid))
+                    self.findings.append(ProcessAnomaly(
+                        pid, name,
+                        "Unable to parse procfs PPid field; orphan analysis is inconclusive",
+                        severity="MEDIUM",
+                        module="LinuxProcessTelemetry",
+                    ))
+                    continue
                 name = lines.get("Name", "")
                 if ppid == 1 and name not in ("1", "init", "systemd", "[init]", "bash"):
                     a = ProcessAnomaly(
