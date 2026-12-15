@@ -11,7 +11,7 @@ Detects DKOM-style process hiding via:
 
 import os
 import re
-from detection_modules.command_utils import run_command
+from detection_modules.command_utils import CommandOutputLimitError, run_command
 import pwd
 import json
 from pathlib import Path
@@ -74,6 +74,15 @@ class LinuxProcessDetector:
         self._check_suspicious_names()
         return [f.to_dict() for f in self.findings]
 
+    def _record_telemetry_gap(self, source, reason):
+        self.findings.append(ProcessAnomaly(
+            0,
+            source,
+            f"Process telemetry unavailable: {source} ({reason}); related checks are inconclusive",
+            severity="MEDIUM",
+            module="LinuxProcessTelemetry",
+        ))
+
     def _read_file(self, path, default=""):
         try:
             with open(path, "rb") as f:
@@ -87,8 +96,9 @@ class LinuxProcessDetector:
     def _check_hidden_via_procfs(self):
         """Detect processes visible in 'ps aux' but missing /proc/<pid> dirs."""
         try:
+            ps_output = run_command(["ps", "-eo", "pid", "--no-headers"])
             ps_pids = set()
-            for line in run_command(["ps", "-eo", "pid", "--no-headers"]).splitlines():
+            for line in ps_output.splitlines():
                 ps_pids.add(int(line.strip()))
 
             proc_pids = set()
@@ -127,8 +137,10 @@ class LinuxProcessDetector:
                         "objects": [f"pid:{pid}", safe_cmdline[:40]],
                     }
                     self.findings.append(a)
-        except Exception as e:
-            pass
+        except CommandOutputLimitError as exc:
+            self._record_telemetry_gap("ps -eo pid", type(exc).__name__)
+        except Exception as exc:
+            self._record_telemetry_gap("process visibility comparison", type(exc).__name__)
 
     def _check_credential_anomalies(self):
         """Check for negative UIDs, UID mismatches — common inprivilege escalation."""
@@ -195,7 +207,8 @@ class LinuxProcessDetector:
     def _check_zombies(self):
         """Detect zombie processes with non-zero parent (real zombies)."""
         try:
-            for line in run_command(["ps", "aux", "--state", "Z", "--no-headers"]).splitlines():
+            zombie_output = run_command(["ps", "aux", "--state", "Z", "--no-headers"])
+            for line in zombie_output.splitlines():
                 parts = line.split(None, 10)
                 if len(parts) >= 2:
                     pid = int(parts[1])
@@ -216,8 +229,10 @@ class LinuxProcessDetector:
                             severity="MEDIUM"
                         )
                         self.findings.append(a)
-        except Exception:
-            pass
+        except CommandOutputLimitError as exc:
+            self._record_telemetry_gap("ps aux --state Z", type(exc).__name__)
+        except Exception as exc:
+            self._record_telemetry_gap("zombie process collection", type(exc).__name__)
 
     def _check_orphans(self):
         """Processes whose parent is PID 1 but name is NOT init/systemd."""
