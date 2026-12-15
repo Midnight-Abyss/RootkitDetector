@@ -172,3 +172,11 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Procfs comparison now includes only TCP entries in kernel LISTEN state (0A), matching the listener-only ss collection. Established and other TCP states are excluded.
 - Added a regression for an established socket whose local port would otherwise have been misreported as a hidden listener.
 - Detection remains port-level; address-level comparison and trusted-kernel assumptions remain open.
+
+
+## Implementation update — 2026-12-15 (malformed process metadata handling)
+
+- Credential and orphan-process analysis now catches malformed procfs UID/PPID fields per process instead of allowing a conversion error to abort the detector pass.
+- Malformed fields produce explicit medium-severity inconclusive telemetry findings; the detector does not infer a clean state from invalid evidence.
+- Added deterministic tests for malformed UID and PPID metadata.
+- This improves parser fault isolation but does not authenticate procfs or prove process-list completeness.
