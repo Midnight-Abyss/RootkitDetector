@@ -132,3 +132,27 @@ def test_unavailable_ss_listener_telemetry_is_not_silently_ignored(monkeypatch):
         and "PermissionError" in finding.detail
         for finding in detector.findings
     )
+
+
+def test_all_network_command_failures_are_reported_as_telemetry_gaps(monkeypatch):
+    detector = network_detector.LinuxNetworkDetector()
+
+    def denied(_args):
+        raise PermissionError("restricted by host policy")
+
+    monkeypatch.setattr(network_detector, "run_command", denied)
+    detector._check_hidden_listeners()
+    detector._check_hidden_connections()
+    detector._check_suspicious_destinations()
+    detector._check_insecure_protocols()
+    detector._check_arp_anomalies()
+
+    telemetry = [
+        finding.detail
+        for finding in detector.findings
+        if finding.module == "LinuxNetworkTelemetry"
+    ]
+    assert any("ss -tlnp" in detail for detail in telemetry)
+    assert any("ss -tnp" in detail for detail in telemetry)
+    assert any("ip neigh show" in detail for detail in telemetry)
+    assert all("inconclusive" in detail for detail in telemetry)
