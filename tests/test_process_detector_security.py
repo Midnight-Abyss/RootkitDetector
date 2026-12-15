@@ -43,7 +43,7 @@ def test_redaction_covers_prefixed_environment_names_and_provider_flags():
 
 def test_ps_procfs_disagreement_is_inconclusive_not_a_hidden_process(monkeypatch):
     detector = process_detector.LinuxProcessDetector()
-    monkeypatch.setattr(process_detector, "run_command", lambda _args: "777\\n")
+    monkeypatch.setattr(process_detector, "run_command", lambda _args: "777" + chr(10))
     monkeypatch.setattr(process_detector.os, "listdir", lambda _path: [])
 
     def unexpected_read(path, default=""):
@@ -87,7 +87,7 @@ def test_zombie_process_finding_does_not_emit_raw_command_line_secrets(monkeypat
 
 def test_multiple_ps_procfs_disagreements_are_aggregated_as_telemetry(monkeypatch):
     detector = process_detector.LinuxProcessDetector()
-    monkeypatch.setattr(process_detector, "run_command", lambda _args: "777\\n888\\n")
+    monkeypatch.setattr(process_detector, "run_command", lambda _args: "777" + chr(10) + "888" + chr(10))
     monkeypatch.setattr(process_detector.os, "listdir", lambda _path: [])
 
     detector._check_hidden_via_procfs()
