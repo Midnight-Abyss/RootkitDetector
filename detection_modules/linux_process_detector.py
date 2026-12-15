@@ -100,6 +100,15 @@ class LinuxProcessDetector:
         except (IOError, OSError):
             return default
 
+    def _read_process_status(self, pid, source):
+        """Read a live process status and report races/inaccessible procfs as telemetry gaps."""
+        status = self._read_file(f"/proc/{pid}/status", "")
+        if not status:
+            self._record_telemetry_gap(
+                f"{source} (PID {pid})", "ProcessExitedOrProcfsUnavailable"
+            )
+        return status
+
     def _check_hidden_via_procfs(self):
         """Detect processes visible in 'ps aux' but missing /proc/<pid> dirs."""
         try:
@@ -161,7 +170,7 @@ class LinuxProcessDetector:
             if not entry.isdigit():
                 continue
             pid = int(entry)
-            status = self._read_file(f"/proc/{pid}/status", "")
+            status = self._read_process_status(pid, "credential analysis")
             if not status:
                 continue
             lines = {}
@@ -271,7 +280,7 @@ class LinuxProcessDetector:
                 if not entry.isdigit():
                     continue
                 pid = int(entry)
-                status = self._read_file(f"/proc/{pid}/status", "")
+                status = self._read_process_status(pid, "orphan analysis")
                 if not status:
                     continue
                 lines = {}
@@ -328,7 +337,7 @@ class LinuxProcessDetector:
                 pid = int(entry)
                 cmdline = self._read_file(f"/proc/{pid}/cmdline", "").replace("\x00", " ")
                 safe_cmdline = redact_command_line(cmdline)
-                status = self._read_file(f"/proc/{pid}/status", "")
+                status = self._read_process_status(pid, "suspicious-name analysis")
                 name = ""
                 for line in status.splitlines():
                     if line.startswith("Name:"):
