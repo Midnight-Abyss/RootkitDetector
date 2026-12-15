@@ -115,7 +115,7 @@ class LinuxProcessDetector:
                         severity="CRITICAL",
                         module="LinuxProcess"
                     )
-                    a.to_dict = lambda pid=pid, cmdline=cmdline: {
+                    a.to_dict = lambda pid=pid, safe_cmdline=safe_cmdline: {
                         "type": "HIDDEN_PROCESS",
                         "module": "LinuxProcess",
                         "severity": "CRITICAL",
