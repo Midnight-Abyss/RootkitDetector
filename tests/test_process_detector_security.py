@@ -165,3 +165,21 @@ def test_malformed_procfs_ppid_is_reported_as_inconclusive_not_crash(monkeypatch
     finding = detector.findings[0].to_dict()
     assert finding["module"] == "LinuxProcessTelemetry"
     assert "inconclusive" in finding["detail"]
+
+
+def test_process_scan_discards_stale_findings_between_runs(monkeypatch):
+    detector = process_detector.LinuxProcessDetector()
+    detector.findings.append(
+        process_detector.ProcessAnomaly(999, "stale", "previous scan finding")
+    )
+    for method_name in (
+        "_check_hidden_via_procfs",
+        "_check_credential_anomalies",
+        "_check_zombies",
+        "_check_orphans",
+        "_check_suspicious_names",
+    ):
+        monkeypatch.setattr(detector, method_name, lambda: None)
+
+    assert detector.scan() == []
+    assert detector.findings == []
