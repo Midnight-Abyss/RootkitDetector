@@ -190,8 +190,8 @@ class LinuxNetworkDetector:
                         module="LinuxNetwork"
                     )
                     self.findings.append(a)
-        except Exception:
-            pass
+        except Exception as exc:
+            self._record_telemetry_gap("ss -tnp", type(exc).__name__)
 
     def _check_suspicious_destinations(self):
         """Match established peers against operator-supplied exact IP indicators.
@@ -220,8 +220,8 @@ class LinuxNetworkDetector:
                         severity="HIGH",
                         module="LinuxNetwork"
                     ))
-        except Exception:
-            pass
+        except Exception as exc:
+            self._record_telemetry_gap("ss -tnp", type(exc).__name__)
 
     def _check_insecure_protocols(self):
         """Flag insecure protocols on unexpected ports."""
@@ -247,8 +247,8 @@ class LinuxNetworkDetector:
                         module="LinuxNetwork"
                     )
                     self.findings.append(a)
-        except Exception:
-            pass
+        except Exception as exc:
+            self._record_telemetry_gap("ss -tnp", type(exc).__name__)
 
     def _check_arp_anomalies(self):
         """Detect ARP spoofing via duplicate IPs or suspicious MACs."""
@@ -272,5 +272,5 @@ class LinuxNetworkDetector:
                             )
                             self.findings.append(a)
                         ip_mac[ip] = mac
-        except Exception:
-            pass
+        except Exception as exc:
+            self._record_telemetry_gap("ip neigh show", type(exc).__name__)
