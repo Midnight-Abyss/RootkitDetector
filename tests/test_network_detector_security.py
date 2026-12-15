@@ -169,6 +169,7 @@ def test_hidden_listener_comparison_is_inconclusive_with_partial_procfs(monkeypa
         if path.endswith("/tcp"):
             return tcp_data
         if path.endswith("/tcp6"):
+            detector._record_telemetry_gap(path, "PermissionError")
             return None
         raise AssertionError(f"unexpected procfs source: {path}")
 
