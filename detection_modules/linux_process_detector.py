@@ -65,7 +65,8 @@ class LinuxProcessDetector:
         self.findings = []
 
     def scan(self):
-        """Run all process detection heuristics."""
+        """Run all process detection heuristics and return only this scan's findings."""
+        self.findings = []
         self._check_hidden_via_procfs()
         self._check_credential_anomalies()
         self._check_zombies()
