@@ -70,3 +70,11 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Removed broad public/private address-prefix matching from the network detector. Those prefixes are not authoritative C2 intelligence and generated unsupported high-severity findings.
 - The detector now matches established peer addresses only against explicitly supplied, exact IP indicators; invalid indicator configuration fails closed. No feed, DNS lookup or external network request is introduced.
 - Added regression coverage for exact-match detection, unconfigured broad-prefix non-matches and invalid indicator rejection. Detection quality still depends on the provenance and freshness of indicators supplied by the operator.
+
+
+## Network indicator configuration hardening (2026-12-15)
+
+- Exact operator-supplied indicators must now be an iterable of non-empty IP-address strings; bare strings, bytes, numeric coercions, scoped IPv6 values and malformed addresses are rejected.
+- Configuration is bounded to 1,024 entries and normalized/deduplicated before matching, preventing accidental unbounded configuration and inconsistent textual representations.
+- Added regression coverage for invalid input types, scoped IPv6, duplicates and the configured maximum.
+- This does not establish indicator provenance, freshness, reputation, or feed integrity. Indicators remain operator-supplied and are not downloaded or trusted automatically.
