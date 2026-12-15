@@ -10,6 +10,7 @@ Detects:
 """
 
 import ipaddress
+import itertools
 import re
 from detection_modules.command_utils import run_command
 from pathlib import Path
@@ -43,7 +44,7 @@ class LinuxNetworkDetector:
         if isinstance(suspicious_destinations, (str, bytes)):
             raise ValueError("suspicious destinations must be an iterable of IP address strings")
         try:
-            values = list(suspicious_destinations)
+            values = list(itertools.islice(iter(suspicious_destinations), 1025))
         except TypeError as exc:
             raise ValueError("suspicious destinations must be an iterable of IP address strings") from exc
         if len(values) > 1024:
