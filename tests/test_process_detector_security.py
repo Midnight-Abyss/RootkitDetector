@@ -183,3 +183,35 @@ def test_process_scan_discards_stale_findings_between_runs(monkeypatch):
 
     assert detector.scan() == []
     assert detector.findings == []
+
+
+def test_process_detector_reports_command_output_limit_as_inconclusive(monkeypatch):
+    detector = process_detector.LinuxProcessDetector()
+
+    def oversized_command(_args):
+        raise process_detector.CommandOutputLimitError("stdout exceeded configured limit")
+
+    monkeypatch.setattr(process_detector, "run_command", oversized_command)
+    detector._check_hidden_via_procfs()
+
+    assert len(detector.findings) == 1
+    finding = detector.findings[0].to_dict()
+    assert finding["module"] == "LinuxProcessTelemetry"
+    assert "inconclusive" in finding["detail"]
+    assert "CommandOutputLimitError" in finding["detail"]
+
+
+def test_zombie_detector_reports_command_output_limit_as_inconclusive(monkeypatch):
+    detector = process_detector.LinuxProcessDetector()
+
+    def oversized_command(_args):
+        raise process_detector.CommandOutputLimitError("stdout exceeded configured limit")
+
+    monkeypatch.setattr(process_detector, "run_command", oversized_command)
+    detector._check_zombies()
+
+    assert len(detector.findings) == 1
+    finding = detector.findings[0].to_dict()
+    assert finding["module"] == "LinuxProcessTelemetry"
+    assert "inconclusive" in finding["detail"]
+    assert "CommandOutputLimitError" in finding["detail"]
