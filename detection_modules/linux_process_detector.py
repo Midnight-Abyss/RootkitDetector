@@ -83,6 +83,13 @@ class LinuxProcessDetector:
             module="LinuxProcessTelemetry",
         ))
 
+    def _list_proc_entries(self, source):
+        try:
+            return os.listdir(self.proc)
+        except OSError as exc:
+            self._record_telemetry_gap(source, type(exc).__name__)
+            return None
+
     def _read_file(self, path, default=""):
         try:
             with open(path, "rb") as f:
@@ -101,8 +108,11 @@ class LinuxProcessDetector:
             for line in ps_output.splitlines():
                 ps_pids.add(int(line.strip()))
 
+            entries = self._list_proc_entries("/proc process enumeration")
+            if entries is None:
+                return
             proc_pids = set()
-            for entry in os.listdir(self.proc):
+            for entry in entries:
                 if entry.isdigit():
                     pid = int(entry)
                     stat = self._read_file(f"/proc/{pid}/stat")
@@ -144,7 +154,10 @@ class LinuxProcessDetector:
 
     def _check_credential_anomalies(self):
         """Check for negative UIDs, UID mismatches — common inprivilege escalation."""
-        for entry in os.listdir(self.proc):
+        entries = self._list_proc_entries("/proc credential enumeration")
+        if entries is None:
+            return
+        for entry in entries:
             if not entry.isdigit():
                 continue
             pid = int(entry)
@@ -237,7 +250,10 @@ class LinuxProcessDetector:
     def _check_orphans(self):
         """Processes whose parent is PID 1 but name is NOT init/systemd."""
         try:
-            for entry in os.listdir(self.proc):
+            entries = self._list_proc_entries("/proc orphan enumeration")
+            if entries is None:
+                return
+            for entry in entries:
                 if not entry.isdigit():
                     continue
                 pid = int(entry)
@@ -277,7 +293,10 @@ class LinuxProcessDetector:
                       "tor", "proxy", "nc ", "mkfifo", "curl", "wget", "python.*-c",
                       "base64", "/dev/shm", "/tmp/"]
         try:
-            for entry in os.listdir(self.proc):
+            entries = self._list_proc_entries("/proc suspicious-name enumeration")
+            if entries is None:
+                return
+            for entry in entries:
                 if not entry.isdigit():
                     continue
                 pid = int(entry)
