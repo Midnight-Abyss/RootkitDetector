@@ -201,13 +201,15 @@ class LinuxProcessDetector:
                     module="LinuxProcessTelemetry",
                 ))
                 continue
-            if real_uid < 0 or real_uid > 65534:
-                a = ProcessAnomaly(
+            uid_values = (real_uid, effective_uid, saved_uid, filesystem_uid)
+            if any(value < 0 or value > 0xFFFFFFFF for value in uid_values):
+                self.findings.append(ProcessAnomaly(
                     pid, name,
-                    f"Real UID={real_uid} (invalid range) — possible credential tampering",
-                    severity="HIGH"
-                )
-                self.findings.append(a)
+                    "Procfs Uid value is outside the Linux 32-bit uid_t range; credential analysis is inconclusive",
+                    severity="MEDIUM",
+                    module="LinuxProcessTelemetry",
+                ))
+                continue
 
             # Check if euid != ruid but not a privileged binary
             if effective_uid == 0 and real_uid != 0:
