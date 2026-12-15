@@ -134,3 +134,10 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Extended command-line credential redaction to consume backslash-escaped quote characters inside quoted values rather than stopping at the first escaped delimiter.
 - Added regressions for double-quoted and single-quoted values containing escaped quotes, including trailing words that must not remain visible.
 - Redaction remains pattern-based and best-effort; shell-specific encodings, multiline values, and application-specific secret formats may require additional rules.
+
+
+## Implementation update — 2026-12-15 (network scan snapshot semantics)
+
+- Reset the network detector's finding collection at the start of each scan. Repeated scans now return the current scan's findings rather than accumulating stale or duplicate entries from earlier runs.
+- Added a regression that invokes the scan twice and verifies stable one-scan output.
+- This is a result-lifecycle correction; it does not improve detection coverage or validate the underlying host telemetry.
