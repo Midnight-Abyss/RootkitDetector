@@ -8,11 +8,11 @@ See [BUILD.md](BUILD.md) for the current build instructions and capability bound
 ## What is established
 - CI compiles the Python sources, runs focused security tests and builds the unprivileged development image.
 - Process inspection accepts an injectable procfs root. Lab fixtures exercise the complete process-scan path against an isolated proc tree with host process commands stubbed.
-- Regression tests cover EUID/RUID triage, process-disappearance telemetry and the distinction between Python inline execution (`python -c`) and ordinary `--config` arguments; this avoids treating every Python configuration flag as suspicious.
+- Regression tests cover EUID/RUID triage, process-disappearance telemetry and the distinction between Python inline execution (`python -c`) and ordinary `--config` arguments. The test suite also checks that temporary-path indicators are not accidentally conflated with Python's command-line option parsing.
 - The detector reports userspace observations and capability limitations rather than claiming complete kernel visibility.
 - The synthetic LSTM checkpoint is inspected as metadata only; live inference is disabled until a validated telemetry-to-feature pipeline exists.
 - Exact-head CI run `49650001686` passed the focused security suite and unprivileged image build.
-- Assessed source revision: `b81fafbc2afa53a748853fbfb6489abd889992f3`.
+- Assessed source revision: `e867a38892f79659a6da09dc9fc72627110c2f8c`.
 
 ## Remaining Tier 4 gates
 1. Design and independently review a least-privilege host collector with explicit kernel/distribution support.
