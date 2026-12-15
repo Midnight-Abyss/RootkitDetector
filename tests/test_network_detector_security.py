@@ -156,3 +156,55 @@ def test_all_network_command_failures_are_reported_as_telemetry_gaps(monkeypatch
     assert any("ss -tnp" in detail for detail in telemetry)
     assert any("ip neigh show" in detail for detail in telemetry)
     assert all("inconclusive" in detail for detail in telemetry)
+
+
+def test_hidden_listener_comparison_is_inconclusive_with_partial_procfs(monkeypatch):
+    detector = network_detector.LinuxNetworkDetector()
+    tcp_data = (
+        "sl local_address rem_address st tx_queue rx_queue tr tm->when retrnsmt uid timeout inode\n"
+        "0: 00000000:1F90 00000000:0000 0A 00000000:00000000 00:00000000 00000000 0 0 1\n"
+    )
+
+    def read_proc(path):
+        if path.endswith("/tcp"):
+            return tcp_data
+        if path.endswith("/tcp6"):
+            return None
+        raise AssertionError(f"unexpected procfs source: {path}")
+
+    monkeypatch.setattr(detector, "_read_file", read_proc)
+    monkeypatch.setattr(
+        network_detector,
+        "run_command",
+        lambda _args: (
+            "State Recv-Q Send-Q Local Address:Port Peer Address:Port Process\n"
+            "LISTEN 0 128 0.0.0.0:8080 0.0.0.0:* users:((\"fixture\",pid=1,fd=3))\n"
+        ),
+    )
+
+    detector._check_hidden_listeners()
+
+    assert not any(finding.severity == "CRITICAL" for finding in detector.findings)
+    assert any(
+        finding.module == "LinuxNetworkTelemetry" and "/proc/net/tcp6" in finding.detail
+        for finding in detector.findings
+    )
+
+
+def test_udp_procfs_ports_are_not_compared_to_tcp_listener_output(monkeypatch):
+    detector = network_detector.LinuxNetworkDetector()
+    tcp_data = "sl local_address rem_address st\n"
+    tcp6_data = "sl local_address rem_address st\n"
+    monkeypatch.setattr(
+        detector,
+        "_read_file",
+        lambda path: tcp_data if path.endswith("/tcp") else tcp6_data,
+    )
+    monkeypatch.setattr(
+        network_detector,
+        "run_command",
+        lambda _args: "State Recv-Q Send-Q Local Address:Port Peer Address:Port Process\n",
+    )
+
+    detector._check_hidden_listeners()
+    assert not any("hidden listener" in finding.detail for finding in detector.findings)
