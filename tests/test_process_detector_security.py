@@ -122,3 +122,12 @@ def test_redaction_consumes_quoted_multiword_credential_values():
     ]:
         assert secret not in redacted
     assert redacted.count("[REDACTED]") == 3
+
+def test_redaction_consumes_escaped_quotes_inside_credential_values():
+    command = r'''agent API_KEY="secret \"value\" tail" GITHUB_TOKEN='secret \'value\' tail' --client-secret "third \"secret\" value"'''
+
+    redacted = process_detector.redact_command_line(command)
+
+    for secret in ["secret", "value", "tail"]:
+        assert secret not in redacted
+    assert redacted.count("[REDACTED]") == 3
