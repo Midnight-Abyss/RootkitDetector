@@ -70,3 +70,18 @@ def test_network_detector_deduplicates_and_bounds_exact_indicators():
         network_detector.LinuxNetworkDetector(
             suspicious_destinations=[f"192.0.2.{index % 255 + 1}" for index in range(1025)]
         )
+
+
+def test_network_detector_stops_consuming_unbounded_indicator_iterators():
+    consumed = []
+
+    def unbounded_indicators():
+        index = 0
+        while True:
+            consumed.append(index)
+            yield "192.0.2.1"
+            index += 1
+
+    with pytest.raises(ValueError, match="1024-indicator limit"):
+        network_detector.LinuxNetworkDetector(suspicious_destinations=unbounded_indicators())
+    assert len(consumed) == 1025
