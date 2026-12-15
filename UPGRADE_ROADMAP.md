@@ -186,3 +186,11 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 
 - Each process-detector scan now starts with a fresh findings collection, preventing stale or duplicate anomalies from prior runs from contaminating current results.
 - Added a deterministic repeated-scan regression without invoking host process enumeration.
+
+
+## Implementation update — 2026-12-15 (bounded detector subprocess output)
+
+- Replaced unbounded `subprocess.run(capture_output=True)` buffering with selector-driven stdout reads capped at 1 MiB. The helper kills a command that crosses the output ceiling and raises an explicit `CommandOutputLimitError`; timeout and spawn failures remain fail-closed.
+- Standard error is discarded because detector consumers use stdout evidence only. The helper is explicitly POSIX-only; unsupported platforms return no command evidence rather than invoking an unbounded fallback.
+- Added regressions for oversized output rejection and normal output below the configured budget.
+- Boundary: the output ceiling bounds retained stdout, not the subprocess's own internal memory or kernel pipe buffers. Callers must surface output-limit errors as inconclusive telemetry; broad exception suppression in some process-detector paths remains a separate audit item.
