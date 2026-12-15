@@ -125,7 +125,9 @@ class LinuxNetworkDetector:
                         raise ValueError("missing local port separator")
                     _ip_part, port_hex = local.rsplit(":", 1)
                     port = int(port_hex, 16)
-                    if port:
+                    # /proc/net/tcp state 0A is LISTEN; ss -tlnp is
+                    # listener-only, so established sockets are not comparable.
+                    if port and parts[3] == "0A":
                         proc_ports.add(port)
                 except (ValueError, IndexError):
                     proc_data_complete = False
