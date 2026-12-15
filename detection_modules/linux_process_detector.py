@@ -10,10 +10,32 @@ Detects DKOM-style process hiding via:
 """
 
 import os
+import re
 from detection_modules.command_utils import run_command
 import pwd
 import json
 from pathlib import Path
+
+
+MAX_PROC_TEXT_BYTES = 64 * 1024
+_SECRET_ARGUMENT = re.compile(
+    r"""(?i)(--?(?:password|passwd|token|secret|api[-_]?key|access[-_]?token|authorization|client[-_]?secret)(?:=|\s+))(?:\"[^\"]*\"|'[^']*'|[^\s]+)"""
+)
+_SECRET_ASSIGNMENT = re.compile(
+    r"""(?i)\b(password|passwd|token|secret|api[-_]?key|access[-_]?token|client[-_]?secret)\s*=\s*[^\s]+"""
+)
+_BEARER_VALUE = re.compile(r"""(?i)\b(bearer\s+)[A-Za-z0-9._~+/=-]+""")
+_URL_SECRET = re.compile(r"""(?i)([?&](?:access_token|token|api_key|key|secret|password)=)[^&\s]+""")
+
+
+def redact_command_line(value):
+    """Remove common credential-shaped argv values before emitting findings."""
+    if not isinstance(value, str):
+        return ""
+    value = _SECRET_ARGUMENT.sub(lambda match: match.group(1) + "[REDACTED]", value)
+    value = _SECRET_ASSIGNMENT.sub(lambda match: match.group(1) + "=[REDACTED]", value)
+    value = _BEARER_VALUE.sub(lambda match: match.group(1) + "[REDACTED]", value)
+    return _URL_SECRET.sub(lambda match: match.group(1) + "[REDACTED]", value)
 
 
 class ProcessAnomaly:
@@ -53,8 +75,11 @@ class LinuxProcessDetector:
 
     def _read_file(self, path, default=""):
         try:
-            with open(path) as f:
-                return f.read()
+            with open(path, "rb") as f:
+                raw = f.read(MAX_PROC_TEXT_BYTES + 1)
+            truncated = len(raw) > MAX_PROC_TEXT_BYTES
+            content = raw[:MAX_PROC_TEXT_BYTES].decode("utf-8", errors="replace")
+            return content + ("\n[TRUNCATED: procfs input exceeded 64 KiB]" if truncated else "")
         except (IOError, OSError):
             return default
 
@@ -83,9 +108,10 @@ class LinuxProcessDetector:
             if hidden:
                 for pid in sorted(hidden):
                     cmdline = self._read_file(f"/proc/{pid}/cmdline", "unknown").replace("\x00", " ")
+                    safe_cmdline = redact_command_line(cmdline)
                     a = ProcessAnomaly(
-                        pid, cmdline[:60],
-                        f"Process in PID table but /proc/{pid} dir is inaccessible",
+                        pid, safe_cmdline[:60],
+                        f"Process in PID table but /proc/{pid} dir is inaccessible; cmdline={safe_cmdline[:80]}",
                         severity="CRITICAL",
                         module="LinuxProcess"
                     )
@@ -94,10 +120,10 @@ class LinuxProcessDetector:
                         "module": "LinuxProcess",
                         "severity": "CRITICAL",
                         "title": f"Hidden process PID {pid}",
-                        "detail": f"cmdline={cmdline[:80]}",
+                        "detail": f"cmdline={safe_cmdline[:80]}",
                         "pid": pid,
                         "fix": "Run 'cat /proc/PID/status' — if inaccessible, process may be DKOM-hidden",
-                        "objects": [f"pid:{pid}", cmdline[:40]],
+                        "objects": [f"pid:{pid}", safe_cmdline[:40]],
                     }
                     self.findings.append(a)
         except Exception as e:
@@ -207,6 +233,7 @@ class LinuxProcessDetector:
                     continue
                 pid = int(entry)
                 cmdline = self._read_file(f"/proc/{pid}/cmdline", "").replace("\x00", " ")
+                safe_cmdline = redact_command_line(cmdline)
                 status = self._read_file(f"/proc/{pid}/status", "")
                 name = ""
                 for line in status.splitlines():
@@ -218,7 +245,7 @@ class LinuxProcessDetector:
                     if re.search(pat, (cmdline + name).lower()):
                         a = ProcessAnomaly(
                             pid, name,
-                            f"Suspicious cmdline pattern matched '{pat}': {cmdline[:80]}",
+                            f"Suspicious cmdline pattern matched '{pat}': {safe_cmdline[:80]}",
                             severity="HIGH"
                         )
                         self.findings.append(a)
