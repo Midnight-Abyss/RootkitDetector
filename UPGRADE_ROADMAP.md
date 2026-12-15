@@ -120,3 +120,4 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 
 - The follow-up run confirmed argv token-boundary matching was fixed; the remaining assertion failure was a fixture collision because the test searched for `aws-secret`, which also appears in the non-secret flag name `--aws-secret-access-key`.
 - Replaced that fixture value with a unique credential sentinel so the regression tests secret-value leakage rather than flag-name presence.
+- A second fixture collision was corrected: the test used the literal `client-secret` as both the flag name and the asserted secret value. The fixture now uses a distinct sentinel (`client-cred-123`) so only an actual unredacted value can fail the assertion.
