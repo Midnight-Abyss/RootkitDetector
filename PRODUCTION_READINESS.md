@@ -12,7 +12,7 @@ See [BUILD.md](BUILD.md) for the current build instructions and capability bound
 - The detector reports userspace observations and capability limitations rather than claiming complete kernel visibility.
 - Suspicious-process findings redact API-key-shaped command-line arguments before details are emitted; exact-head CI run `49658083300` passed the process credential-redaction regression test.
 - The synthetic LSTM checkpoint is inspected as metadata only; live inference is disabled until a validated telemetry-to-feature pipeline exists.
-- Exact-head CI run `49650001686` passed the focused security suite and unprivileged image build.
+- Exact-head CI run `49661669433` passed the focused security suite and unprivileged image build, including command-line credential redaction.
 - Assessed source revision: `e867a38892f79659a6da09dc9fc72627110c2f8c`.
 
 ## Remaining Tier 4 gates
