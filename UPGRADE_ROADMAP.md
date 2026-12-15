@@ -230,3 +230,11 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Credential, orphan, and suspicious-name scans now emit an explicit medium-severity telemetry-gap finding when a PID disappears or its `/proc/<pid>/status` becomes unreadable between directory enumeration and status collection.
 - Added regression tests for the three scan paths. This avoids silently treating an incomplete per-process sample as a clean result.
 - This is intentionally reported as inconclusive telemetry, not as evidence of process hiding: normal process exit and access restrictions can produce the same observation. The scan still cannot establish kernel integrity or complete process visibility.
+
+
+## Implementation update — 2026-12-15 (process visibility false-positive correction)
+
+- The `ps` versus `/proc` PID-set difference is no longer emitted as a critical hidden-process finding. A PID can exit between snapshots, and `ps` generally reads the same procfs-backed process inventory; these are not independent observations capable of proving DKOM.
+- Disagreements now produce medium-severity `LinuxProcessTelemetry` findings marked `ProcessExitedOrProcfsUnavailable`. The check no longer reads or publishes command-line arguments for a PID absent from the procfs enumeration.
+- Added regressions for a single PID race and multiple simultaneous gaps.
+- This deliberately narrows the detector's claim: userspace `ps`/procfs comparison alone cannot establish kernel-level process hiding. Independent kernel telemetry or trusted external observation is required for that claim.
