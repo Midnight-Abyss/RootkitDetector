@@ -131,3 +131,37 @@ def test_redaction_consumes_escaped_quotes_inside_credential_values():
     for secret in ["alpha", "omega", "bravo", "delta", "charlie", "echo"]:
         assert secret not in redacted
     assert redacted.count("[REDACTED]") == 3
+
+
+def test_malformed_procfs_uid_is_reported_as_inconclusive_not_crash(monkeypatch):
+    detector = process_detector.LinuxProcessDetector()
+    monkeypatch.setattr(process_detector.os, "listdir", lambda _path: ["777"])
+    monkeypatch.setattr(
+        detector,
+        "_read_file",
+        lambda _path, _default="": "Name:\todd\nUid:\t0 nope 0 0\n",
+    )
+
+    detector._check_credential_anomalies()
+
+    assert len(detector.findings) == 1
+    finding = detector.findings[0].to_dict()
+    assert finding["module"] == "LinuxProcessTelemetry"
+    assert "inconclusive" in finding["detail"]
+
+
+def test_malformed_procfs_ppid_is_reported_as_inconclusive_not_crash(monkeypatch):
+    detector = process_detector.LinuxProcessDetector()
+    monkeypatch.setattr(process_detector.os, "listdir", lambda _path: ["778"])
+    monkeypatch.setattr(
+        detector,
+        "_read_file",
+        lambda _path, _default="": "Name:\tworker\nPPid:\tinvalid\n",
+    )
+
+    detector._check_orphans()
+
+    assert len(detector.findings) == 1
+    finding = detector.findings[0].to_dict()
+    assert finding["module"] == "LinuxProcessTelemetry"
+    assert "inconclusive" in finding["detail"]
