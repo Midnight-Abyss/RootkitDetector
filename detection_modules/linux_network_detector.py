@@ -38,13 +38,25 @@ class LinuxNetworkDetector:
         self.findings = []
         # Only operator-supplied exact IP indicators are actionable. Broad
         # address prefixes are not threat intelligence and create false positives.
+        if suspicious_destinations is None:
+            suspicious_destinations = ()
+        if isinstance(suspicious_destinations, (str, bytes)):
+            raise ValueError("suspicious destinations must be an iterable of IP address strings")
         try:
-            self.suspicious_destinations = frozenset(
-                str(ipaddress.ip_address(value))
-                for value in (suspicious_destinations or ())
-            )
-        except ValueError as exc:
-            raise ValueError("suspicious destinations must contain valid IP addresses") from exc
+            values = list(suspicious_destinations)
+            if len(values) > 1024:
+                raise ValueError("suspicious destination list exceeds the 1024-indicator limit")
+            normalized = set()
+            for value in values:
+                if not isinstance(value, str) or not value.strip():
+                    raise ValueError("each suspicious destination must be a non-empty IP address string")
+                address = ipaddress.ip_address(value.strip())
+                if getattr(address, "scope_id", None) is not None:
+                    raise ValueError("scoped IPv6 indicators are not supported")
+                normalized.add(str(address))
+            self.suspicious_destinations = frozenset(normalized)
+        except (ValueError, TypeError) as exc:
+            raise ValueError("suspicious destinations must contain valid unscoped IP address strings") from exc
 
     def scan(self):
         self._check_hidden_listeners()
