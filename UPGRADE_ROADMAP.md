@@ -202,3 +202,10 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Generic collector failures in these two checks are also surfaced as inconclusive telemetry instead of being swallowed.
 - Added regressions for both process command-output-limit paths.
 - This does not establish completeness or trustworthiness of `ps`/procfs data; it prevents a known collection failure from being misrepresented as a clean result.
+
+
+## Implementation update — 2026-12-15 (procfs enumeration availability)
+
+- Process visibility, credential, orphan and suspicious-name checks now report explicit inconclusive telemetry when the /proc directory cannot be enumerated, rather than silently returning no findings or aborting the full scan.
+- Added a scan-level permission-denial regression proving all four independent collection gaps are surfaced.
+- Per-process file disappearance and permission behavior remains best-effort because processes can exit or change visibility during a live scan; this does not establish a complete or kernel-trusted process inventory.
