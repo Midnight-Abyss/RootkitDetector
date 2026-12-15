@@ -216,3 +216,10 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Removed broad exception suppression from orphan-process and suspicious-process-name analysis. Unexpected collector/parser failures now produce medium-severity `LinuxProcessTelemetry` findings with only the exception class, preserving the distinction between missing evidence and a clean result.
 - Added permission-failure regressions confirming both checks report inconclusive status without leaking exception text or host paths.
 - This closes two silent failure paths; per-process procfs read races and kernel trust assumptions remain separate limits.
+
+
+## Implementation follow-up — 2026-12-15 (required procfs fields)
+
+- Credential analysis no longer substitutes a fabricated all-zero UID tuple when `/proc/<pid>/status` lacks `Uid`; it requires exactly four UID values and marks missing or malformed data inconclusive.
+- Orphan analysis likewise reports a missing `PPid` as inconclusive rather than interpreting it as PID 0.
+- Added regression tests for both absent fields. This prevents incomplete procfs records from being interpreted as valid credential or parent-process evidence.
