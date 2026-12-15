@@ -329,7 +329,7 @@ class LinuxProcessDetector:
     def _check_suspicious_names(self):
         """Flag processes with obfuscated/look-alike names."""
         suspicious = ["xmr", "crypto", "nanocore", "emotet", "trickbot", "qbot",
-                      "tor", "proxy", "nc ", "mkfifo", "curl", "wget", "python.*-c",
+                      "tor", "proxy", "nc ", "mkfifo", "curl", "wget", r"\\bpython(?:\\d+(?:\\.\\d+)*)?\\s+-c(?:\\s|$)",
                       "base64", "/dev/shm", "/tmp/"]
         try:
             entries = self._list_proc_entries("/proc suspicious-name enumeration")
