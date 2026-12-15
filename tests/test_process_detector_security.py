@@ -41,21 +41,26 @@ def test_redaction_covers_prefixed_environment_names_and_provider_flags():
     assert redacted.endswith("--aws-secret-access-key [REDACTED] --client-secret=[REDACTED]")
 
 
-def test_hidden_process_finding_does_not_emit_raw_command_line_secrets(monkeypatch):
+def test_ps_procfs_disagreement_is_inconclusive_not_a_hidden_process(monkeypatch):
     detector = process_detector.LinuxProcessDetector()
-    monkeypatch.setattr(process_detector, "run_command", lambda _args: "777\n")
+    monkeypatch.setattr(process_detector, "run_command", lambda _args: "777\\n")
     monkeypatch.setattr(process_detector.os, "listdir", lambda _path: [])
-    monkeypatch.setattr(
-        detector,
-        "_read_file",
-        lambda path, default="": "--token=super-secret-value" if str(path).endswith("/cmdline") else default,
-    )
 
+    def unexpected_read(path, default=""):
+        if str(path).endswith("/cmdline"):
+            raise AssertionError("a process-churn gap must not read or expose argv")
+        return default
+
+    monkeypatch.setattr(detector, "_read_file", unexpected_read)
     detector._check_hidden_via_procfs()
-    finding = detector.findings[0].to_dict()
 
-    assert "super-secret-value" not in str(finding)
-    assert "[REDACTED]" in str(finding)
+    assert len(detector.findings) == 1
+    finding = detector.findings[0].to_dict()
+    assert finding["module"] == "LinuxProcessTelemetry"
+    assert finding["severity"] == "MEDIUM"
+    assert finding["pid"] == 0
+    assert "ProcessExitedOrProcfsUnavailable" in finding["detail"]
+    assert "HIDDEN_PROCESS" not in str(finding)
 
 def test_zombie_process_finding_does_not_emit_raw_command_line_secrets(monkeypatch):
     detector = process_detector.LinuxProcessDetector()
@@ -80,31 +85,17 @@ def test_zombie_process_finding_does_not_emit_raw_command_line_secrets(monkeypat
     assert "super-secret-zombie" not in str(finding)
     assert "[REDACTED]" in str(finding)
 
-def test_hidden_process_serializers_keep_each_process_own_redacted_argv(monkeypatch):
+def test_multiple_ps_procfs_disagreements_are_aggregated_as_telemetry(monkeypatch):
     detector = process_detector.LinuxProcessDetector()
-    monkeypatch.setattr(process_detector, "run_command", lambda _args: "777\n888\n")
+    monkeypatch.setattr(process_detector, "run_command", lambda _args: "777\\n888\\n")
     monkeypatch.setattr(process_detector.os, "listdir", lambda _path: [])
-    monkeypatch.setattr(
-        detector,
-        "_read_file",
-        lambda path, default="": (
-            f"--token=secret-{str(path).split('/')[-2]}"
-            if str(path).endswith("/cmdline") else default
-        ),
-    )
 
     detector._check_hidden_via_procfs()
-    first, second = [finding.to_dict() for finding in detector.findings]
 
-    assert first["pid"] == 777
-    assert second["pid"] == 888
-    assert "secret-777" not in str(first)
-    assert "secret-888" not in str(second)
-    assert "secret-888" not in str(first)
-    assert "secret-777" not in str(second)
-    assert "[REDACTED]" in first["detail"]
-    assert "[REDACTED]" in second["detail"]
-
+    assert len(detector.findings) == 2
+    assert all(finding.module == "LinuxProcessTelemetry" for finding in detector.findings)
+    assert all(finding.severity == "MEDIUM" for finding in detector.findings)
+    assert all("ProcessExitedOrProcfsUnavailable" in finding.detail for finding in detector.findings)
 
 def test_redaction_consumes_quoted_multiword_credential_values():
     command = (
