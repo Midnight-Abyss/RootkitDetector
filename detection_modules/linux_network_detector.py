@@ -63,6 +63,8 @@ class LinuxNetworkDetector:
             raise ValueError("suspicious destinations must contain valid IP addresses (unscoped strings)") from exc
 
     def scan(self):
+        # Each scan is a fresh snapshot; repeated calls must not accumulate stale findings.
+        self.findings = []
         self._check_hidden_listeners()
         self._check_hidden_connections()
         self._check_suspicious_destinations()
