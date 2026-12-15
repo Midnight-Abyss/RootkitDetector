@@ -165,3 +165,10 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - If either TCP procfs table is unavailable or malformed, the comparison is marked inconclusive and hidden-listener alerts are suppressed for that scan rather than treating partial evidence as complete.
 - Added regressions for partial procfs availability and TCP/UDP protocol mismatch.
 - Boundary: this remains a port-level comparison and does not prove address-level equivalence, kernel integrity, or complete host visibility.
+
+
+## Implementation refinement — 2026-12-15 (TCP listener state matching)
+
+- Procfs comparison now includes only TCP entries in kernel LISTEN state (0A), matching the listener-only ss collection. Established and other TCP states are excluded.
+- Added a regression for an established socket whose local port would otherwise have been misreported as a hidden listener.
+- Detection remains port-level; address-level comparison and trusted-kernel assumptions remain open.
