@@ -78,3 +78,5 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Configuration is bounded to 1,024 entries and normalized/deduplicated before matching, preventing accidental unbounded configuration and inconsistent textual representations.
 - Added regression coverage for invalid input types, scoped IPv6, duplicates and the configured maximum.
 - This does not establish indicator provenance, freshness, reputation, or feed integrity. Indicators remain operator-supplied and are not downloaded or trusted automatically.
+
+- Follow-up: consume at most 1,025 iterator values before enforcing the 1,024-entry cap, so a lazy or unbounded indicator generator cannot force unbounded materialization.
