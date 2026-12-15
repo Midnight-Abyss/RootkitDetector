@@ -5,7 +5,9 @@ BiLSTM Rootkit Detector — Lightweight version for fast CPU training
 Trains on synthetic syscall sequences, evaluates per-class metrics.
 """
 
-import os, sys, json
+import os
+from pathlib import Path
+
 import numpy as np
 import torch
 import torch.nn as nn
@@ -15,8 +17,9 @@ from torch.utils.data import DataLoader, TensorDataset
 SEQ_LEN, VOCAB, EMBED, HIDDEN = 64, 300, 64, 64
 EPOCHS = 10
 CLASSES = ['DKOM', 'SSDT_HOOK', 'INLINE_HOOK', 'MODULE_HIDE', 'NET_HIDE', 'BLUE_PILL']
-DATA_DIR = '/home/workspace/RootkitDetector/lstm_model/dataset'
-MODEL_PATH = '/home/workspace/RootkitDetector/lstm_model/rootkit_lstm.pt'
+BASE_DIR = Path(__file__).resolve().parent
+DATA_DIR = Path(os.environ.get("ROOTKIT_LSTM_DATA_DIR", BASE_DIR / "dataset"))
+MODEL_PATH = Path(os.environ.get("ROOTKIT_LSTM_MODEL_PATH", BASE_DIR / "rootkit_lstm.pt"))
 
 # ── Model ────────────────────────────────────────────────────────────────────
 class BiLSTM(nn.Module):
@@ -35,9 +38,12 @@ class BiLSTM(nn.Module):
 
 
 def load_data():
-    X = np.load(f'{DATA_DIR}/X_train.npy'); y = np.load(f'{DATA_DIR}/y_train.npy')
-    Xv = np.load(f'{DATA_DIR}/X_val.npy');   yv = np.load(f'{DATA_DIR}/y_val.npy')
-    Xt = np.load(f'{DATA_DIR}/X_test.npy');  yt = np.load(f'{DATA_DIR}/y_test.npy')
+    X = np.load(DATA_DIR / "X_train.npy", allow_pickle=False)
+    y = np.load(DATA_DIR / "y_train.npy", allow_pickle=False)
+    Xv = np.load(DATA_DIR / "X_val.npy", allow_pickle=False)
+    yv = np.load(DATA_DIR / "y_val.npy", allow_pickle=False)
+    Xt = np.load(DATA_DIR / "X_test.npy", allow_pickle=False)
+    yt = np.load(DATA_DIR / "y_test.npy", allow_pickle=False)
     return X, y, Xv, yv, Xt, yt
 
 
@@ -80,7 +86,7 @@ def train():
 
 def evaluate():
     _, _, _, _, Xt, yt = load_data()
-    ckpt = torch.load(MODEL_PATH, map_location='cpu')
+    ckpt = torch.load(MODEL_PATH, map_location="cpu", weights_only=True)
     model = BiLSTM().to(torch.device('cpu'))
     model.load_state_dict(ckpt['state'])
     model.eval()
