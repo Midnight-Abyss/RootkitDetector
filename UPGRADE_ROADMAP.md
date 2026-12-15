@@ -94,3 +94,8 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Extended command-line credential redaction to the zombie-process detector. Its finding title previously embedded the raw `/proc/<pid>/cmdline` value, bypassing the redaction already used by other process-finding paths.
 - Added a regression test proving a token passed in a zombie process command line is absent from the serialized finding and replaced with the redaction marker.
 - Redaction remains best-effort pattern filtering; unknown application-specific secret formats may still require additional detectors.
+
+## Implementation update — 2026-12-15 (credential-name coverage)
+
+- Expanded process command-line redaction to cover prefixed credential flags and environment variable names such as AWS secret-access keys, provider tokens and API keys, not only bare names like TOKEN or API_KEY.
+- Added regression coverage for prefixed environment assignments and command flags. This remains best-effort pattern-based redaction and is not a substitute for avoiding secrets in process arguments or applying structured secret classification.
