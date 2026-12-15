@@ -19,7 +19,7 @@ from pathlib import Path
 
 MAX_PROC_TEXT_BYTES = 64 * 1024
 _SECRET_ARGUMENT = re.compile(
-    r"""(?i)(?<!\S)(--?[A-Za-z0-9_-]*(?:password|passwd|token|secret|api[-_]?key|access[-_]?key|authorization|client[-_]?secret)[A-Za-z0-9_-]*(?:=|\s+))(?: "(?:\\.|[^"\\])*" | '(?:\\.|[^'\\])*' | [^\s]+)""".replace(" ", "")
+    r"""(?i)(?<!\S)(--?[A-Za-z0-9_-]*(?:password|passwd|token|secret|api[-_]?key|access[-_]?key|authorization|client[-_]?secret)[A-Za-z0-9_-]*(?:=|\s+))(?: "(?:\\.|[^"\\])*" | '(?:\\.|[^'\\])*' | [^\s]+)""".replace(" ", "", 2)
 )
 _SECRET_ASSIGNMENT = re.compile(
     r"""(?i)\b([A-Z0-9_]*(?:password|passwd|token|secret|api[-_]?key|access[-_]?key|authorization|client[-_]?secret)[A-Z0-9_]*)\s*=\s*(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s]+)"""
