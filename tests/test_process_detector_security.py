@@ -1,0 +1,43 @@
+import detection_modules.linux_process_detector as process_detector
+
+
+def test_procfs_text_reads_are_bounded(tmp_path):
+    source = tmp_path / "large-proc-entry"
+    source.write_bytes(b"x" * (process_detector.MAX_PROC_TEXT_BYTES + 4096))
+
+    detector = process_detector.LinuxProcessDetector()
+    result = detector._read_file(source)
+
+    assert len(result.encode("utf-8")) < process_detector.MAX_PROC_TEXT_BYTES + 128
+    assert result.endswith("[TRUNCATED: procfs input exceeded 64 KiB]")
+
+
+def test_command_line_redaction_covers_flag_assignment_bearer_and_url_secrets():
+    command = (
+        "agent --password hunter2 --token=abc123 "
+        "API_KEY=key-value Authorization: Bearer eyJhbGciOiJ "
+        "https://example.invalid/?access_token=url-secret"
+    )
+
+    redacted = process_detector.redact_command_line(command)
+
+    for secret in ["hunter2", "abc123", "key-value", "eyJhbGciOiJ", "url-secret"]:
+        assert secret not in redacted
+    assert redacted.count("[REDACTED]") >= 5
+
+
+def test_hidden_process_finding_does_not_emit_raw_command_line_secrets(monkeypatch):
+    detector = process_detector.LinuxProcessDetector()
+    monkeypatch.setattr(process_detector, "run_command", lambda _args: "777\n")
+    monkeypatch.setattr(process_detector.os, "listdir", lambda _path: [])
+    monkeypatch.setattr(
+        detector,
+        "_read_file",
+        lambda path, default="": "--token=super-secret-value" if str(path).endswith("/cmdline") else default,
+    )
+
+    detector._check_hidden_via_procfs()
+    finding = detector.findings[0].to_dict()
+
+    assert "super-secret-value" not in str(finding)
+    assert "[REDACTED]" in str(finding)
