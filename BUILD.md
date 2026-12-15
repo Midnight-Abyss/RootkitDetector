@@ -1,90 +1,62 @@
-# Rootkit Detector Toolkit — Final Build Summary
+# Cairn — Build and Capability Status
 
-## What was built
+## Repository layout
 
-```
-RootkitDetector/
-├── rootkit_detector.py              # Main scanner (classical + LSTM + RCE)
-├── expert_critiques.py               # 5-expert persona panel critiques
-├── BUILD.md                         # This file
-│
-├── detection_modules/
-│   ├── linux_process_detector.py    # DKOM hidden process detection
-│   ├── linux_network_detector.py    # Hidden listener detection
-│   ├── elf_hook_scanner.py          # ELF/VDSO/PLT hook detection
-│   ├── kernel_integrity.py           # Kernel integrity checks
-│   ├── improved_dkom.py             # TOCTOU-free atomic DKOM validator
-│   ├── improved_rce.py              # RCE w/ dedup, MITRE, chain-of-custody
-│   ├── ssdt_scanner.py              # Original SSDT hook scanner (simulated)
-│   ├── dkom_validator.py            # Original DKOM validator (simulated)
-│   ├── idt_gdt_checker.py           # IDT/GDT integrity (simulated)
-│   ├── ucs_scanner.py               # User-mode cross-view scanner
-│   └── correlation_engine.py        # Original correlation engine
-│
-├── lstm_model/
-│   ├── dataset_builder.py           # Synthetic syscall seq generator
-│   ├── lstm_detector.py             # BiLSTM model (train/eval/infer)
-│   ├── rootkit_lstm.pt              # Trained model (P=1.0, R=1.0, F1=1.0 all classes)
-│   └── dataset/                     # 4500 samples (3600 train / 450 val / 450 test)
-│
-└── reference_signatures/            # Hook patterns (E9 JMP, FF25, etc.)
-```
+The repository root is the application root. The Docker build context is the repository root; there is no nested `RootkitDetector/` directory.
 
-## Running
+- `rootkit_detector.py` — orchestrates the userspace detection modules and report generation.
+- `detection_modules/` — Linux process, network, ELF, kernel-integrity, correlation and capability-reporting modules.
+- `lstm_model/` — synthetic syscall-sequence dataset builder, BiLSTM training/evaluation code and a research checkpoint.
+- `expert_critiques.py` — heuristic review/reporting helper.
+- `tests/` — unit and security regression tests.
+- `Dockerfile` — unprivileged development/test image, not a privileged host-monitor image.
+
+## Build and test
+
+Run from the repository root:
 
 ```bash
-cd /home/workspace/RootkitDetector
+python3 -m compileall -q .
+python3 -m pip install pytest
+python3 -m pytest -q
 
-python3 rootkit_detector.py           # Full scan + LSTM inference
-python3 rootkit_detector.py --fast    # Classical only
-python3 rootkit_detector.py --lstm    # LSTM inference only
-python3 rootkit_detector.py --critique # Expert critiques panel
-python3 lstm_model/lstm_detector.py --mode train   # Retrain LSTM
-python3 lstm_model/lstm_detector.py --mode eval     # Evaluate
+docker build --tag cairn-dev .
+docker run --rm cairn-dev
 ```
 
-## Architecture coverage
+The container runs as an unprivileged user and validates that the Python sources compile. It does **not** receive host PID, mount, network, or kernel access. Host inspection requires a separately designed and reviewed deployment profile; do not run this image privileged merely to make a detector report more findings.
 
-| Module | Detects | Status |
+## Current model capability
+
+The BiLSTM research model was trained/evaluated against a **synthetic syscall-sequence dataset**. The perfect per-class metrics recorded in earlier notes describe that synthetic experiment only. They are not evidence of real-world rootkit detection accuracy, generalization, or a measured false-positive rate.
+
+The current orchestration code can inspect checkpoint metadata. It does not feed live system-call telemetry into the model. The standalone `--mode infer` path previously generated a random sequence; that behavior has been disabled so it cannot be mistaken for live inference.
+
+Default detector execution performs the configured classical/userspace checks and may inspect the checkpoint metadata. `--fast` skips that metadata inspection. There is no `--lstm` live-inference mode.
+
+## Capability boundaries
+
+| Area | Current defensible claim | Not established |
 |---|---|---|
-| `linux_process_detector` | DKOM hidden procs, PID gaps, orphans, zero PPid | ✅ live |
-| `linux_network_detector` | Hidden listeners (ss vs /proc/net diff), ARP spoofing | ✅ live |
-| `elf_hook_scanner` | VDSO writable, RWX mappings, suspicious modules | ✅ live |
-| `kernel_integrity` | Unloaded-resident modules, kptr_restrict, dmesg | ✅ live |
-| `BiLSTM` (trained) | 6 rootkit classes from syscall sequences | ✅ trained |
-| `improved_dkom` | TOCTOU-free atomic single-pass DKOM scan | ✅ live |
-| `improved_rce` | Dedup, MITRE ATT&CK, chain-of-custody, escalation | ✅ live |
-| `expert_critiques` | 5-expert panel: 21 criticals, 22 improvements | ✅ live |
+| Process/network checks | Userspace observations and configured command outputs can be compared for anomalies. | Kernel-level visibility, complete DKOM detection, or resistance to a compromised kernel. |
+| ELF and module checks | Heuristic checks over the data sources available to the process. | Complete memory integrity or proof that a hook is malicious. |
+| Simulated scanners | Useful fixtures and interface prototypes. | Live SSDT/IDT/GDT or hypervisor-level inspection. |
+| Correlation/reporting | Findings can be grouped and emitted with provenance fields. | Independent forensic validation or guaranteed chain-of-custody integrity. |
+| BiLSTM | Synthetic-data research model and checkpoint metadata. | Live inference, field accuracy, or detection coverage. |
+| Expert critique helper | A repeatable review aid. | Independent human review or certification. |
 
-## LSTM Training Results
+A userspace comparison involving `/proc`, command output, or module listings is not by itself proof of DKOM or kernel compromise. A clean result is not proof of a clean host.
 
-| Class | Precision | Recall | F1 |
-|---|---|---|---|
-| DKOM | 1.000 | 1.000 | 1.000 |
-| SSDT_HOOK | 1.000 | 1.000 | 1.000 |
-| INLINE_HOOK | 1.000 | 1.000 | 1.000 |
-| MODULE_HIDE | 1.000 | 1.000 | 1.000 |
-| NET_HIDE | 1.000 | 1.000 | 1.000 |
-| BLUE_PILL | 1.000 | 1.000 | 1.000 |
+## Tier 4 production-readiness gates
 
-## Expert Panel Summary (from `expert_critiques.py`)
+Cairn is **not Tier 4 qualified**. Remaining qualification work includes:
 
-| Expert | Persona | Critical Issues | Improvements |
-|---|---|---|---|
-| pwnie | RE/Hunter | 4 | 3 |
-| hannah | Malware Researcher | 4 | 4 |
-| grifter | Red Team Operator | 4 | 5 |
-| dark_architect | Kernel/Hypervisor Engineer | 5 | 5 |
-| sec_ops_ghost | SOC Lead | 4 | 5 |
-| **Total** | | **21** | **22** |
+1. A documented host-collection architecture with least-privilege access, platform/version support and explicit failure states.
+2. Independent ground-truth datasets containing benign and malicious cases, with provenance, holdout separation and reproducible evaluation.
+3. Measured false-positive/false-negative rates across supported kernel versions and distributions.
+4. Validated live telemetry-to-model feature extraction before enabling inference.
+5. Fault-injection, tamper-resistance, concurrency and resource-exhaustion tests.
+6. Signed/reproducible releases, dependency pinning, SBOM and vulnerability triage.
+7. Operational runbooks for collection failures, evidence retention, upgrades and rollback.
 
-## Key improvements applied
-
-1. **TOCTOU fix** — atomic single-pass DKOM scan (improved_dkom.py)
-2. **RCE dedup** — 5-min content-hash dedup window (improved_rce.py)
-3. **Many-to-one** — campaign clustering by PID/IP
-4. **MITRE ATT&CK** — every alert carries TTP mapping
-5. **Chain-of-custody** — provenance on every alert (binary hash, kernel ver)
-6. **LSTM feedback** — model can be retrained on labeled corrections
-7. **Silent mode** — suppresses output when suspicious activity detected
-8. **TPM PCR fallback** — architecture notes for hardware attestation
+Passing CI establishes that the checked-in tests pass on the tested runner. It does not qualify the detector's kernel visibility or detection efficacy.
