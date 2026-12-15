@@ -80,3 +80,11 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - This does not establish indicator provenance, freshness, reputation, or feed integrity. Indicators remain operator-supplied and are not downloaded or trusted automatically.
 
 - Follow-up: consume at most 1,025 iterator values before enforcing the 1,024-entry cap, so a lazy or unbounded indicator generator cannot force unbounded materialization.
+
+
+## Implementation update — 2026-12-15 (procfs resource and finding-data hygiene)
+
+- Linux process detection now reads at most 64 KiB from each procfs text file and marks truncated input rather than materializing arbitrary-length content.
+- Command-line values are scanned in their original form but common password, token, API-key, authorization, bearer and URL credential shapes are redacted before findings are serialized.
+- Added regression tests for bounded reads, common secret patterns and hidden-process finding output.
+- Redaction is best-effort pattern filtering, not a guarantee that every application-specific secret format is recognized. Procfs is kernel-backed; this cap primarily bounds scanner memory and output volume.
