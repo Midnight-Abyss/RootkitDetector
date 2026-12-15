@@ -104,3 +104,8 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 
 - Fixed hidden-process finding serializers to bind each finding to its own redacted command line instead of a loop-scoped value. The serializer no longer retains an unused raw command-line default argument.
 - Added a two-process regression proving that each serialized finding reports its own PID and redacted argv, with no cross-process secret leakage or attribution mix-up.
+
+## Validation update — 2026-12-15 (process detector CI coverage)
+
+- Added tests/test_process_detector_security.py to the CI pytest command. The process-detector redaction and procfs-bound regression suite had existed but was not part of the workflow's executed test set.
+- Future green CI runs now include these process-detector tests; prior green runs did not validate them.
