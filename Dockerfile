@@ -1,25 +1,26 @@
-# RootkitDetector — Dockerfile
-# Linux rootkit detection using LKM + userspace analysis
+# RootkitDetector development and test image.
+# Host-kernel inspection still requires an explicitly configured, trusted host
+# integration; this unprivileged image does not claim to inspect the host kernel.
 FROM python:3.12-slim-bookworm
 
-LABEL maintainer="morningstar"
 LABEL org.opencontainers.image.title="RootkitDetector"
 
-ARG UID=1000 GID=1000
+ARG UID=10001
+ARG GID=10001
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential linux-headers-amd64 \
-    python3-pip git curl \
-    && rm -rf /var/lib/apt/lists/* \
-    && useradd -m -u $UID -g $GID -s /bin/bash analyst \
-    && mkdir -p /workspace /home/analyst/.config \
-    && chown -R $UID:$GID /workspace
+RUN groupadd --gid "${GID}" analyst \
+    && useradd --uid "${UID}" --gid "${GID}" --create-home \
+       --shell /usr/sbin/nologin analyst \
+    && install -d -o "${UID}" -g "${GID}" /workspace
 
 WORKDIR /workspace
-COPY --chown=$UID:$GID RootkitDetector/ /workspace/RootkitDetector/
+COPY --chown=analyst:analyst . /workspace/
+
+RUN python -m compileall -q /workspace
 
 USER analyst
-ENV PYTHONUNBUFFERED=1
-ENV PYTHONPATH=/workspace/RootkitDetector
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/workspace
 
-CMD ["python3", "-c", "print('RootkitDetector ready. Run: python3 rootkit_detector.py --help')"]
+CMD ["python3", "-c", "print('RootkitDetector development image ready. Run: python3 rootkit_detector.py --help')"]
