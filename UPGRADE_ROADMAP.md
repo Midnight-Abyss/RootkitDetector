@@ -149,3 +149,11 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - A failed `ss -tlnp` collection now emits an explicit telemetry finding rather than being silently treated as no listeners.
 - Added regressions for missing procfs input and denied socket-listener collection.
 - This is partial coverage: other network checks still need consistent per-source availability reporting, and successful command output is not proof that the host kernel or command is trustworthy.
+
+
+## Implementation follow-up — 2026-12-15 (network collector failure visibility)
+
+- Extended explicit telemetry-gap reporting to all network command collectors: `ss -tlnp`, `ss -tnp`, and `ip neigh show`.
+- Permission errors and command failures now produce deduplicated medium-severity inconclusive findings rather than silent clean results.
+- Added a regression that denies each command source and verifies all three source gaps are surfaced.
+- This still cannot prove the integrity of a successful command response or the completeness of kernel telemetry.
