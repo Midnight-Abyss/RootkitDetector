@@ -429,3 +429,23 @@ def test_unlinked_executable_is_a_medium_triage_indicator(monkeypatch):
     assert finding["module"] == "LinuxProcess"
     assert finding["severity"] == "MEDIUM"
     assert "unlinked file" in finding["detail"]
+
+
+
+def test_effective_root_with_unprivileged_real_uid_is_triage_not_proof(monkeypatch):
+    detector = process_detector.LinuxProcessDetector()
+    monkeypatch.setattr(process_detector.os, "listdir", lambda _path: ["789"])
+    monkeypatch.setattr(
+        detector,
+        "_read_file",
+        lambda _path, _default="": "Name:\tsetuid-helper\nUid:\t1000 0 0 0\n",
+    )
+
+    detector._check_credential_anomalies()
+
+    assert len(detector.findings) == 1
+    finding = detector.findings[0].to_dict()
+    assert finding["severity"] == "MEDIUM"
+    assert finding["module"] == "LinuxProcess"
+    assert "set-user-ID programs" in finding["detail"]
+    assert "executable provenance" in finding["detail"]
