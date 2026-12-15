@@ -209,3 +209,10 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Process visibility, credential, orphan and suspicious-name checks now report explicit inconclusive telemetry when the /proc directory cannot be enumerated, rather than silently returning no findings or aborting the full scan.
 - Added a scan-level permission-denial regression proving all four independent collection gaps are surfaced.
 - Per-process file disappearance and permission behavior remains best-effort because processes can exit or change visibility during a live scan; this does not establish a complete or kernel-trusted process inventory.
+
+
+## Implementation update — 2026-12-15 (process analysis exception visibility)
+
+- Removed broad exception suppression from orphan-process and suspicious-process-name analysis. Unexpected collector/parser failures now produce medium-severity `LinuxProcessTelemetry` findings with only the exception class, preserving the distinction between missing evidence and a clean result.
+- Added permission-failure regressions confirming both checks report inconclusive status without leaking exception text or host paths.
+- This closes two silent failure paths; per-process procfs read races and kernel trust assumptions remain separate limits.
