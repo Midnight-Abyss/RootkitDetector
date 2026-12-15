@@ -180,3 +180,9 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Malformed fields produce explicit medium-severity inconclusive telemetry findings; the detector does not infer a clean state from invalid evidence.
 - Added deterministic tests for malformed UID and PPID metadata.
 - This improves parser fault isolation but does not authenticate procfs or prove process-list completeness.
+
+
+## Implementation update — 2026-12-15 (process scan result isolation)
+
+- Each process-detector scan now starts with a fresh findings collection, preventing stale or duplicate anomalies from prior runs from contaminating current results.
+- Added a deterministic repeated-scan regression without invoking host process enumeration.
