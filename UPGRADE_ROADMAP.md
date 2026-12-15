@@ -109,3 +109,9 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 
 - Added tests/test_process_detector_security.py to the CI pytest command. The process-detector redaction and procfs-bound regression suite had existed but was not part of the workflow's executed test set.
 - Future green CI runs now include these process-detector tests; prior green runs did not validate them.
+
+## Validation correction — 2026-12-15 (credential flag token boundaries)
+
+- The expanded credential-redaction regression exposed a token-boundary bug: a hyphenated value such as `aws-secret` could be mistaken for a flag and consume the following argument, leaving a later secret flag's value exposed.
+- Anchored credential-flag matching at argv token boundaries and strengthened the regression to assert the expected redacted output shape, not only the absence of known secret strings.
+- The initial CI run correctly failed on this case (1 failed, 25 passed). The fix is committed; the new exact-HEAD workflow run must pass before this slice is marked validated.
