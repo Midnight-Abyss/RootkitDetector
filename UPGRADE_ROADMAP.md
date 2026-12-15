@@ -99,3 +99,8 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 
 - Expanded process command-line redaction to cover prefixed credential flags and environment variable names such as AWS secret-access keys, provider tokens and API keys, not only bare names like TOKEN or API_KEY.
 - Added regression coverage for prefixed environment assignments and command flags. This remains best-effort pattern-based redaction and is not a substitute for avoiding secrets in process arguments or applying structured secret classification.
+
+## Implementation update — 2026-12-15 (per-process finding identity)
+
+- Fixed hidden-process finding serializers to bind each finding to its own redacted command line instead of a loop-scoped value. The serializer no longer retains an unused raw command-line default argument.
+- Added a two-process regression proving that each serialized finding reports its own PID and redacted argv, with no cross-process secret leakage or attribution mix-up.
