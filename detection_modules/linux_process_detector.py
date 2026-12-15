@@ -186,8 +186,9 @@ class LinuxProcessDetector:
                             break
                     if ppid != 1 and ppid != 0:
                         cmdline = self._read_file(f"/proc/{pid}/cmdline", "zombie").replace("\x00", " ")
+                        safe_cmdline = redact_command_line(cmdline)
                         a = ProcessAnomaly(
-                            pid, cmdline[:40],
+                            pid, safe_cmdline[:40],
                             f"Zombie PID {pid} with non-init parent (PPid={ppid}) — parent may have crashed",
                             severity="MEDIUM"
                         )
