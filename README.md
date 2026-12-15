@@ -6,6 +6,7 @@ Cairn is an experimental Linux host-inspection and rootkit-indicator research to
 
 - Linux-only classical inspection modules for process, network, ELF and selected kernel-integrity indicators.
 - A process telemetry path that reports an inconclusive finding when a process disappears or procfs data cannot be read after enumeration. A `ps`/`/proc` PID-set mismatch is not treated as proof of DKOM: `ps` is generally procfs-backed too, and ordinary process churn can explain the difference.
+- Effective UID 0 with a non-root real UID is a medium-severity triage indicator, not proof of privilege escalation; legitimate set-user-ID programs can produce this state, so executable provenance and audit-log correlation are required.
 - Optional LSTM inference when a compatible model is present and loadable.
 - Finding aggregation, deduplication, incident/campaign grouping and JSON output.
 - Capability-unavailable findings when a platform or inspection module cannot run.
