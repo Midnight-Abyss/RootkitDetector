@@ -44,8 +44,11 @@ class LinuxNetworkDetector:
             raise ValueError("suspicious destinations must be an iterable of IP address strings")
         try:
             values = list(suspicious_destinations)
-            if len(values) > 1024:
-                raise ValueError("suspicious destination list exceeds the 1024-indicator limit")
+        except TypeError as exc:
+            raise ValueError("suspicious destinations must be an iterable of IP address strings") from exc
+        if len(values) > 1024:
+            raise ValueError("suspicious destination list exceeds the 1024-indicator limit")
+        try:
             normalized = set()
             for value in values:
                 if not isinstance(value, str) or not value.strip():
