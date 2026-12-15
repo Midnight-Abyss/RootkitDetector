@@ -115,3 +115,8 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - The expanded credential-redaction regression exposed a token-boundary bug: a hyphenated value such as `aws-secret` could be mistaken for a flag and consume the following argument, leaving a later secret flag's value exposed.
 - Anchored credential-flag matching at argv token boundaries and strengthened the regression to assert the expected redacted output shape, not only the absence of known secret strings.
 - The initial CI run correctly failed on this case (1 failed, 25 passed). The fix is committed; the new exact-HEAD workflow run must pass before this slice is marked validated.
+
+## Test-fixture correction — 2026-12-15
+
+- The follow-up run confirmed argv token-boundary matching was fixed; the remaining assertion failure was a fixture collision because the test searched for `aws-secret`, which also appears in the non-secret flag name `--aws-secret-access-key`.
+- Replaced that fixture value with a unique credential sentinel so the regression tests secret-value leakage rather than flag-name presence.
