@@ -449,3 +449,44 @@ def test_effective_root_with_unprivileged_real_uid_is_triage_not_proof(monkeypat
     assert finding["module"] == "LinuxProcess"
     assert "set-user-ID programs" in finding["detail"]
     assert "executable provenance" in finding["detail"]
+
+
+
+def test_procfs_root_override_supports_isolated_credential_fixture(tmp_path):
+    proc_root = tmp_path / "proc"
+    suspicious = proc_root / "101"
+    ordinary = proc_root / "202"
+    suspicious.mkdir(parents=True)
+    ordinary.mkdir()
+    (suspicious / "status").write_text(
+        "Name:\tsuid-fixture\nUid:\t1000\t0\t0\t0\n",
+        encoding="utf-8",
+    )
+    (ordinary / "status").write_text(
+        "Name:\tordinary-fixture\nUid:\t1000\t1000\t1000\t1000\n",
+        encoding="utf-8",
+    )
+
+    detector = process_detector.LinuxProcessDetector(proc_root=proc_root)
+    detector._check_credential_anomalies()
+
+    assert len(detector.findings) == 1
+    finding = detector.findings[0].to_dict()
+    assert finding["pid"] == 101
+    assert finding["module"] == "LinuxProcess"
+    assert finding["severity"] == "MEDIUM"
+    assert "set-user-ID programs" in finding["detail"]
+
+
+def test_isolated_procfs_disappearance_is_reported_as_telemetry_gap(tmp_path):
+    proc_root = tmp_path / "proc"
+    (proc_root / "303").mkdir(parents=True)
+    detector = process_detector.LinuxProcessDetector(proc_root=proc_root)
+
+    detector._check_credential_anomalies()
+
+    assert len(detector.findings) == 1
+    finding = detector.findings[0].to_dict()
+    assert finding["module"] == "LinuxProcessTelemetry"
+    assert finding["severity"] == "MEDIUM"
+    assert "ProcessExitedOrProcfsUnavailable" in finding["detail"]
