@@ -110,12 +110,19 @@ class LinuxProcessDetector:
         return status
 
     def _check_hidden_via_procfs(self):
-        """Detect processes visible in 'ps aux' but missing /proc/<pid> dirs."""
+        """Report ps/procfs disagreement as inconclusive, never proof of hiding.
+
+        ps normally obtains its process inventory from procfs too, so the two
+        observations are not independent sources of kernel process truth.
+        A PID can also exit between the ps snapshot and /proc enumeration.
+        """
         try:
             ps_output = run_command(["ps", "-eo", "pid", "--no-headers"])
             ps_pids = set()
             for line in ps_output.splitlines():
-                ps_pids.add(int(line.strip()))
+                value = line.strip()
+                if value:
+                    ps_pids.add(int(value))
 
             entries = self._list_proc_entries("/proc process enumeration")
             if entries is None:
@@ -124,38 +131,22 @@ class LinuxProcessDetector:
             for entry in entries:
                 if entry.isdigit():
                     pid = int(entry)
-                    stat = self._read_file(f"/proc/{pid}/stat")
-                    if "deleted" in stat.lower():
-                        a = ProcessAnomaly(
+                    stat_text = self._read_file(f"/proc/{pid}/stat")
+                    if "deleted" in stat_text.lower():
+                        self.findings.append(ProcessAnomaly(
                             pid, "ZOMBIE/Deleted",
                             "Process stat contains [deleted] — binaryTampered or replaced",
-                            severity="HIGH"
-                        )
-                        self.findings.append(a)
+                            severity="HIGH",
+                        ))
                     proc_pids.add(pid)
 
-            hidden = ps_pids - proc_pids
-            if hidden:
-                for pid in sorted(hidden):
-                    cmdline = self._read_file(f"/proc/{pid}/cmdline", "unknown").replace("\x00", " ")
-                    safe_cmdline = redact_command_line(cmdline)
-                    a = ProcessAnomaly(
-                        pid, safe_cmdline[:60],
-                        f"Process in PID table but /proc/{pid} dir is inaccessible; cmdline={safe_cmdline[:80]}",
-                        severity="CRITICAL",
-                        module="LinuxProcess"
-                    )
-                    a.to_dict = lambda pid=pid, safe_cmdline=safe_cmdline: {
-                        "type": "HIDDEN_PROCESS",
-                        "module": "LinuxProcess",
-                        "severity": "CRITICAL",
-                        "title": f"Hidden process PID {pid}",
-                        "detail": f"cmdline={safe_cmdline[:80]}",
-                        "pid": pid,
-                        "fix": "Run 'cat /proc/PID/status' — if inaccessible, process may be DKOM-hidden",
-                        "objects": [f"pid:{pid}", safe_cmdline[:40]],
-                    }
-                    self.findings.append(a)
+            # This difference is consistent with ordinary process churn and
+            # cannot establish DKOM: ps and /proc are generally procfs-backed.
+            for pid in sorted(ps_pids - proc_pids):
+                self._record_telemetry_gap(
+                    f"PID {pid} absent from /proc during visibility comparison",
+                    "ProcessExitedOrProcfsUnavailable",
+                )
         except CommandOutputLimitError as exc:
             self._record_telemetry_gap("ps -eo pid", type(exc).__name__)
         except Exception as exc:
