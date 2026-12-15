@@ -501,7 +501,7 @@ def test_full_process_scan_runs_against_isolated_procfs_without_host_process_rea
         "Name:\tworker\nState:\tS (sleeping)\nPPid:\t2\nUid:\t1000\t1000\t1000\t1000\n",
         encoding="utf-8",
     )
-    (process / "cmdline").write_bytes(b"python\x00app.py\x00--config\x00/tmp/app.conf")
+    (process / "cmdline").write_bytes(b"python\x00app.py\x00--config\x00/etc/app.conf")
 
     calls = []
 
@@ -533,7 +533,7 @@ def test_python_config_flag_is_not_misclassified_as_inline_code(tmp_path):
     (process / "status").write_text("Name:\tpython\n", encoding="utf-8")
     cmdline = process / "cmdline"
 
-    cmdline.write_bytes(b"python\x00app.py\x00--config\x00/tmp/app.conf")
+    cmdline.write_bytes(b"python\x00app.py\x00--config\x00/etc/app.conf")
     ordinary = process_detector.LinuxProcessDetector(proc_root=proc_root)
     ordinary._check_suspicious_names()
     assert ordinary.findings == []
