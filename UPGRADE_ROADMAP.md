@@ -238,3 +238,10 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Disagreements now produce medium-severity `LinuxProcessTelemetry` findings marked `ProcessExitedOrProcfsUnavailable`. The check no longer reads or publishes command-line arguments for a PID absent from the procfs enumeration.
 - Added regressions for a single PID race and multiple simultaneous gaps.
 - This deliberately narrows the detector's claim: userspace `ps`/procfs comparison alone cannot establish kernel-level process hiding. Independent kernel telemetry or trusted external observation is required for that claim.
+
+
+## Implementation update — 2026-12-15 (unlinked executable signal accuracy)
+
+- Removed the `"deleted"` substring heuristic over `/proc/<pid>/stat`. Its comm field is process-controlled text, so a process named `deleted-worker` could trigger a false high-severity tampering finding.
+- The detector now checks the `/proc/<pid>/exe` symlink suffix ` (deleted)` and reports it only as a medium-severity triage indicator. Unlinked executables can result from legitimate package updates and are not proof of compromise.
+- Added regressions for both a misleading process name and a genuinely unlinked executable link.
