@@ -106,43 +106,46 @@ class LinuxNetworkDetector:
         """Compare ss output vs /proc/net/tcp for missing listeners."""
         # Parse /proc/net/tcp
         proc_ports = set()
-        proc6_ports = set()
-        for fname in ["tcp", "udp", "tcp6", "udp6"]:
+        proc_data_complete = True
+        for fname in ["tcp", "tcp6"]:
             proc_path = f"/proc/net/{fname}"
             data = self._read_file(proc_path)
             if data is None:
+                proc_data_complete = False
                 continue
-            for line in data.splitlines()[1:]:  # skip header
+            for line_number, line in enumerate(data.splitlines()[1:], start=2):
                 parts = line.split()
                 if len(parts) < 4:
+                    proc_data_complete = False
+                    self._record_telemetry_gap(proc_path, f"malformed line {line_number}")
                     continue
                 try:
-                    # Format: sl  local_address rem_address   st ...
-                    # local_address is hex:IP, e.g. "0100007F:0050"
                     local = parts[1]
-                    if ":" in local:
-                        ip_part, port_hex = local.rsplit(":", 1)
-                        port = int(port_hex, 16)
-                        if port:
-                            if "tcp" in fname:
-                                proc_ports.add(port)
-                            else:
-                                proc_ports.add(port)  # treat UDP same
+                    if ":" not in local:
+                        raise ValueError("missing local port separator")
+                    _ip_part, port_hex = local.rsplit(":", 1)
+                    port = int(port_hex, 16)
+                    if port:
+                        proc_ports.add(port)
                 except (ValueError, IndexError):
-                    pass
+                    proc_data_complete = False
+                    self._record_telemetry_gap(proc_path, f"malformed line {line_number}")
 
-        # Parse ss -tlnp output
-        ss_listeners = {}
+        # ss -tlnp reports TCP listeners only. Compare it only with complete
+        # TCP procfs evidence; UDP sockets and partial procfs snapshots must
+        # never be interpreted as hidden TCP listeners.
+        ss_listeners = None
         try:
             output = run_command(["ss", "-tlnp"])
+            ss_listeners = {}
             for line in output.splitlines()[1:]:
                 parts = line.split()
                 if len(parts) < 4:
                     continue
-                for p in parts:
-                    if ":" in p:
+                for value in parts:
+                    if ":" in value:
                         try:
-                            port = int(p.rsplit(":", 1)[1])
+                            port = int(value.rsplit(":", 1)[1])
                             if port:
                                 state = parts[1] if len(parts) > 1 else "UNKNOWN"
                                 ss_listeners[port] = state
@@ -150,6 +153,10 @@ class LinuxNetworkDetector:
                             pass
         except Exception as exc:
             self._record_telemetry_gap("ss -tlnp", type(exc).__name__)
+
+        # Incomplete sources make this comparison inconclusive.
+        if not proc_data_complete or ss_listeners is None:
+            return
 
         # Find ports in ss but not in /proc/net
         for port, state in ss_listeners.items():
