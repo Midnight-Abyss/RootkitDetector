@@ -161,25 +161,34 @@ def run_classical_modules():
 
     return findings
 
-def run_lstm_inference(findings):
-    lstm_results = {}
+def inspect_lstm_checkpoint():
+    """Inspect checkpoint metadata only; live syscall inference is not implemented."""
     try:
         import torch
-        import numpy as np
 
-        model_data = torch.load(LSTM_MODEL_PATH, map_location='cpu', weights_only=True)
-        lstm_results['loaded'] = True
-        lstm_results['test_acc'] = model_data.get('test_acc', 'unknown')
-    except Exception as e:
-        lstm_results['loaded'] = False
-        lstm_results['error'] = type(e).__name__
-
-    return lstm_results
+        model_data = torch.load(
+            LSTM_MODEL_PATH,
+            map_location="cpu",
+            weights_only=True,
+        )
+        if not isinstance(model_data, dict):
+            raise ValueError("checkpoint is not a metadata/state dictionary")
+        classes = model_data.get("classes", [])
+        if not isinstance(classes, list) or not all(isinstance(item, str) for item in classes):
+            classes = []
+        return {
+            "loaded": True,
+            "recorded_accuracy": model_data.get("acc", "not recorded"),
+            "classes": classes,
+            "inference_available": False,
+        }
+    except Exception as exc:
+        return {"loaded": False, "error": type(exc).__name__, "inference_available": False}
 
 def run_full_scan(model=None):
     detector_hash = compute_file_hash(__file__)
     findings = run_classical_modules()
-    lstm_res = run_lstm_inference(findings) if model else {'loaded': False}
+    lstm_res = inspect_lstm_checkpoint() if model else {'loaded': False}
 
     for f in findings:
         f['detector_binary_hash'] = detector_hash
@@ -188,10 +197,14 @@ def run_full_scan(model=None):
     for finding in findings:
         rce.ingest(finding)
 
-    if lstm_res.get('loaded'):
-        safe_print(f'  LSTM: loaded (test_acc={lstm_res["test_acc"]})')
+    if lstm_res.get("loaded"):
+        safe_print(
+            "  LSTM checkpoint: metadata loaded "
+            f"(recorded validation accuracy={lstm_res.get('recorded_accuracy', 'not recorded')})"
+        )
+        safe_print("  LSTM live inference: unavailable (system-call feature pipeline not implemented)")
     else:
-        safe_print(f"  LSTM: not available ({lstm_res.get('error','unknown')})")
+        safe_print(f"  LSTM checkpoint: not available ({lstm_res.get('error', 'not inspected')})")
 
     rce.emit_json(FINDINGS_PATH)
     alerts = rce.alerts
@@ -228,8 +241,11 @@ def safe_sys_exit(code: int):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='Rootkit Detector — Classical + LSTM')
-    parser.add_argument('--fast', action='store_true', help='Classical only, no LSTM')
-    parser.add_argument('--lstm', action='store_true', help='LSTM inference only')
+    parser.add_argument(
+        '--fast',
+        action='store_true',
+        help='Skip optional LSTM checkpoint metadata inspection',
+    )
     parser.add_argument('--critique', action='store_true', help='Run expert critiques panel')
     parser.add_argument('--silent', action='store_true', help='Suppress stdout on findings')
     args = parser.parse_args()
