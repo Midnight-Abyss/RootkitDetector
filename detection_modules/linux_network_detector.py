@@ -59,7 +59,7 @@ class LinuxNetworkDetector:
                 normalized.add(str(address))
             self.suspicious_destinations = frozenset(normalized)
         except (ValueError, TypeError) as exc:
-            raise ValueError("suspicious destinations must contain valid unscoped IP address strings") from exc
+            raise ValueError("suspicious destinations must contain valid IP addresses (unscoped strings)") from exc
 
     def scan(self):
         self._check_hidden_listeners()
