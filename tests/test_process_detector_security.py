@@ -268,3 +268,39 @@ def test_suspicious_name_analysis_exception_is_reported_as_inconclusive(monkeypa
     assert finding["module"] == "LinuxProcessTelemetry"
     assert "inconclusive" in finding["detail"]
     assert "sensitive host path" not in finding["detail"]
+
+
+def test_missing_procfs_uid_is_inconclusive_not_assumed_root(monkeypatch):
+    detector = process_detector.LinuxProcessDetector()
+    monkeypatch.setattr(process_detector.os, "listdir", lambda _path: ["779"])
+    monkeypatch.setattr(
+        detector,
+        "_read_file",
+        lambda _path, _default="": "Name:\tworker\nGid:\t1000 1000 1000 1000\n",
+    )
+
+    detector._check_credential_anomalies()
+
+    assert len(detector.findings) == 1
+    finding = detector.findings[0].to_dict()
+    assert finding["module"] == "LinuxProcessTelemetry"
+    assert "Missing procfs Uid field" in finding["detail"]
+    assert "inconclusive" in finding["detail"]
+
+
+def test_missing_procfs_ppid_is_inconclusive(monkeypatch):
+    detector = process_detector.LinuxProcessDetector()
+    monkeypatch.setattr(process_detector.os, "listdir", lambda _path: ["780"])
+    monkeypatch.setattr(
+        detector,
+        "_read_file",
+        lambda _path, _default="": "Name:\tworker\nUid:\t1000 1000 1000 1000\n",
+    )
+
+    detector._check_orphans()
+
+    assert len(detector.findings) == 1
+    finding = detector.findings[0].to_dict()
+    assert finding["module"] == "LinuxProcessTelemetry"
+    assert "Missing procfs PPid field" in finding["detail"]
+    assert "inconclusive" in finding["detail"]
