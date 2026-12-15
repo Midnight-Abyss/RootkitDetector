@@ -393,3 +393,39 @@ def test_suspicious_name_scan_reports_process_exit_during_status_read(monkeypatc
     finding = detector.findings[0].to_dict()
     assert finding["module"] == "LinuxProcessTelemetry"
     assert "ProcessExitedOrProcfsUnavailable" in finding["detail"]
+
+
+def test_process_name_containing_deleted_is_not_misclassified_as_unlinked_executable(monkeypatch):
+    detector = process_detector.LinuxProcessDetector()
+    monkeypatch.setattr(process_detector, "run_command", lambda _args: "")
+    monkeypatch.setattr(process_detector.os, "listdir", lambda _path: ["777"])
+    monkeypatch.setattr(
+        detector,
+        "_read_file",
+        lambda path, default="": "777 (deleted-worker) S 1 0 0" if str(path).endswith("/stat") else default,
+    )
+    monkeypatch.setattr(process_detector.os, "readlink", lambda _path: "/usr/bin/worker")
+
+    detector._check_hidden_via_procfs()
+
+    assert detector.findings == []
+
+
+def test_unlinked_executable_is_a_medium_triage_indicator(monkeypatch):
+    detector = process_detector.LinuxProcessDetector()
+    monkeypatch.setattr(process_detector, "run_command", lambda _args: "")
+    monkeypatch.setattr(process_detector.os, "listdir", lambda _path: ["778"])
+    monkeypatch.setattr(detector, "_read_file", lambda _path, default="": "")
+    monkeypatch.setattr(
+        process_detector.os,
+        "readlink",
+        lambda _path: "/usr/bin/worker (deleted)",
+    )
+
+    detector._check_hidden_via_procfs()
+
+    assert len(detector.findings) == 1
+    finding = detector.findings[0].to_dict()
+    assert finding["module"] == "LinuxProcess"
+    assert finding["severity"] == "MEDIUM"
+    assert "unlinked file" in finding["detail"]
