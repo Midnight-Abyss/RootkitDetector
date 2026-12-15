@@ -44,3 +44,29 @@ def test_network_detector_does_not_treat_broad_address_prefixes_as_c2(monkeypatc
 def test_network_detector_rejects_invalid_configured_indicator():
     with pytest.raises(ValueError, match="valid IP addresses"):
         network_detector.LinuxNetworkDetector(suspicious_destinations=["not-an-ip"])
+
+
+@pytest.mark.parametrize(
+    "indicators",
+    [
+        "45.1.2.3",
+        [None],
+        [""],
+        [123],
+        ["fe80::1%eth0"],
+    ],
+)
+def test_network_detector_rejects_ambiguous_or_unbounded_indicator_inputs(indicators):
+    with pytest.raises(ValueError, match="suspicious destinations"):
+        network_detector.LinuxNetworkDetector(suspicious_destinations=indicators)
+
+
+def test_network_detector_deduplicates_and_bounds_exact_indicators():
+    detector = network_detector.LinuxNetworkDetector(
+        suspicious_destinations=["45.1.2.3", "45.1.2.3", "2001:db8::1"]
+    )
+    assert detector.suspicious_destinations == frozenset({"45.1.2.3", "2001:db8::1"})
+    with pytest.raises(ValueError, match="1024-indicator limit"):
+        network_detector.LinuxNetworkDetector(
+            suspicious_destinations=[f"192.0.2.{index % 255 + 1}" for index in range(1025)]
+        )
