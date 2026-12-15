@@ -194,3 +194,11 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Standard error is discarded because detector consumers use stdout evidence only. The helper is explicitly POSIX-only; unsupported platforms return no command evidence rather than invoking an unbounded fallback.
 - Added regressions for oversized output rejection and normal output below the configured budget.
 - Boundary: the output ceiling bounds retained stdout, not the subprocess's own internal memory or kernel pipe buffers. Network detector callers surface output-limit exceptions as inconclusive telemetry; broad exception suppression in some process-detector paths remains a separate audit item. Existing command-helper tests were migrated from mocking subprocess.run to exercising the Popen pipe-reader contract.
+
+
+## Implementation follow-up — 2026-12-15 (process telemetry output-limit handling)
+
+- Process visibility and zombie-process collectors now convert the command helper's explicit stdout-limit exception into medium-severity inconclusive telemetry findings rather than silently treating missing command output as an empty process set.
+- Generic collector failures in these two checks are also surfaced as inconclusive telemetry instead of being swallowed.
+- Added regressions for both process command-output-limit paths.
+- This does not establish completeness or trustworthiness of `ps`/procfs data; it prevents a known collection failure from being misrepresented as a clean result.
