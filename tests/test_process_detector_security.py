@@ -533,12 +533,12 @@ def test_python_config_flag_is_not_misclassified_as_inline_code(tmp_path):
     (process / "status").write_text("Name:\tpython\n", encoding="utf-8")
     cmdline = process / "cmdline"
 
-    cmdline.write_bytes(b"python\\x00app.py\\x00--config\\x00/tmp/app.conf")
+    cmdline.write_bytes(b"python\x00app.py\x00--config\x00/tmp/app.conf")
     ordinary = process_detector.LinuxProcessDetector(proc_root=proc_root)
     ordinary._check_suspicious_names()
     assert ordinary.findings == []
 
-    cmdline.write_bytes(b"python\\x00-c\\x00print(1)")
+    cmdline.write_bytes(b"python\x00-c\x00print(1)")
     inline = process_detector.LinuxProcessDetector(proc_root=proc_root)
     inline._check_suspicious_names()
     assert len(inline.findings) == 1
