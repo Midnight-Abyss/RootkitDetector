@@ -215,3 +215,24 @@ def test_zombie_detector_reports_command_output_limit_as_inconclusive(monkeypatc
     assert finding["module"] == "LinuxProcessTelemetry"
     assert "inconclusive" in finding["detail"]
     assert "CommandOutputLimitError" in finding["detail"]
+
+
+def test_process_scan_surfaces_procfs_enumeration_permission_failure(monkeypatch):
+    detector = process_detector.LinuxProcessDetector()
+    monkeypatch.setattr(process_detector, "run_command", lambda _args: "")
+
+    def denied(_path):
+        raise PermissionError("procfs access denied")
+
+    monkeypatch.setattr(process_detector.os, "listdir", denied)
+    findings = detector.scan()
+
+    telemetry = [item for item in findings if item["module"] == "LinuxProcessTelemetry"]
+    assert len(telemetry) == 4
+    assert all("inconclusive" in item["detail"] for item in telemetry)
+    assert {item["title"] for item in telemetry} >= {
+        "PID 0 (/proc process enumeration) — /proc process enumeration",
+        "PID 0 (/proc credential enumeration) — /proc credential enumeration",
+        "PID 0 (/proc orphan enumeration) — /proc orphan enumeration",
+        "PID 0 (/proc suspicious-name enumeration) — /proc suspicious-name enumeration",
+    }
