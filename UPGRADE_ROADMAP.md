@@ -88,3 +88,9 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Command-line values are scanned in their original form but common password, token, API-key, authorization, bearer and URL credential shapes are redacted before findings are serialized.
 - Added regression tests for bounded reads, common secret patterns and hidden-process finding output.
 - Redaction is best-effort pattern filtering, not a guarantee that every application-specific secret format is recognized. Procfs is kernel-backed; this cap primarily bounds scanner memory and output volume.
+
+## Implementation update — 2026-12-15 (zombie process finding redaction)
+
+- Extended command-line credential redaction to the zombie-process detector. Its finding title previously embedded the raw `/proc/<pid>/cmdline` value, bypassing the redaction already used by other process-finding paths.
+- Added a regression test proving a token passed in a zombie process command line is absent from the serialized finding and replaced with the redaction marker.
+- Redaction remains best-effort pattern filtering; unknown application-specific secret formats may still require additional detectors.
