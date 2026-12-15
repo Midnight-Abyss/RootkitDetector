@@ -236,3 +236,35 @@ def test_process_scan_surfaces_procfs_enumeration_permission_failure(monkeypatch
         "PID 0 (/proc orphan enumeration) — /proc orphan enumeration",
         "PID 0 (/proc suspicious-name enumeration) — /proc suspicious-name enumeration",
     }
+
+
+def test_orphan_analysis_exception_is_reported_as_inconclusive(monkeypatch):
+    detector = process_detector.LinuxProcessDetector()
+
+    def denied(_path):
+        raise PermissionError("sensitive host path must not leak")
+
+    monkeypatch.setattr(process_detector.os, "listdir", denied)
+    detector._check_orphans()
+
+    assert len(detector.findings) == 1
+    finding = detector.findings[0].to_dict()
+    assert finding["module"] == "LinuxProcessTelemetry"
+    assert "inconclusive" in finding["detail"]
+    assert "sensitive host path" not in finding["detail"]
+
+
+def test_suspicious_name_analysis_exception_is_reported_as_inconclusive(monkeypatch):
+    detector = process_detector.LinuxProcessDetector()
+
+    def denied(_path):
+        raise PermissionError("sensitive host path must not leak")
+
+    monkeypatch.setattr(process_detector.os, "listdir", denied)
+    detector._check_suspicious_names()
+
+    assert len(detector.findings) == 1
+    finding = detector.findings[0].to_dict()
+    assert finding["module"] == "LinuxProcessTelemetry"
+    assert "inconclusive" in finding["detail"]
+    assert "sensitive host path" not in finding["detail"]
