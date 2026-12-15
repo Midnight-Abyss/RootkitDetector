@@ -105,3 +105,30 @@ def test_repeated_network_scans_return_fresh_findings_without_duplicates(monkeyp
     assert len(first) == 1
     assert len(second) == 1
     assert second[0]["detail"] == "fixture anomaly"
+
+
+def test_unavailable_proc_network_file_is_reported_as_inconclusive():
+    detector = network_detector.LinuxNetworkDetector()
+    assert detector._read_file("/definitely-missing-cairn-proc-entry") is None
+    assert len(detector.findings) == 1
+    finding = detector.findings[0]
+    assert finding.severity == "MEDIUM"
+    assert "inconclusive" in finding.detail
+    assert "FileNotFoundError" in finding.detail
+
+
+def test_unavailable_ss_listener_telemetry_is_not_silently_ignored(monkeypatch):
+    detector = network_detector.LinuxNetworkDetector()
+
+    def unavailable(_args):
+        raise PermissionError("permission denied")
+
+    monkeypatch.setattr(network_detector, "run_command", unavailable)
+    detector._check_hidden_listeners()
+
+    assert any(
+        finding.module == "LinuxNetworkTelemetry"
+        and "ss -tlnp" in finding.detail
+        and "PermissionError" in finding.detail
+        for finding in detector.findings
+    )
