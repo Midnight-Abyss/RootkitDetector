@@ -284,8 +284,10 @@ class LinuxProcessDetector:
                         severity="MEDIUM"
                     )
                     self.findings.append(a)
-        except Exception:
-            pass
+        except Exception as exc:
+            self._record_telemetry_gap(
+                "orphan process analysis", type(exc).__name__
+            )
 
     def _check_suspicious_names(self):
         """Flag processes with obfuscated/look-alike names."""
@@ -318,5 +320,7 @@ class LinuxProcessDetector:
                         )
                         self.findings.append(a)
                         break
-        except Exception:
-            pass
+        except Exception as exc:
+            self._record_telemetry_gap(
+                "suspicious process-name analysis", type(exc).__name__
+            )
