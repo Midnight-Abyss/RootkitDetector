@@ -131,12 +131,20 @@ class LinuxProcessDetector:
             for entry in entries:
                 if entry.isdigit():
                     pid = int(entry)
-                    stat_text = self._read_file(f"/proc/{pid}/stat")
-                    if "deleted" in stat_text.lower():
+                    # The comm field in /proc/<pid>/stat is process-controlled
+                    # text; searching it for "deleted" is not evidence that the
+                    # executable was unlinked. Inspect the exe symlink instead.
+                    try:
+                        executable = os.readlink(f"/proc/{pid}/exe")
+                    except OSError:
+                        executable = ""
+                    if executable.endswith(" (deleted)"):
                         self.findings.append(ProcessAnomaly(
-                            pid, "ZOMBIE/Deleted",
-                            "Process stat contains [deleted] — binaryTampered or replaced",
-                            severity="HIGH",
+                            pid,
+                            "UnlinkedExecutable",
+                            "The process executable points to an unlinked file; this can occur during normal package updates and requires triage",
+                            severity="MEDIUM",
+                            module="LinuxProcess",
                         ))
                     proc_pids.add(pid)
 
