@@ -1,12 +1,10 @@
 #!/usr/bin/env python3
 """
-Linux Process Detector — Hidden Process Detection
-Detects DKOM-style process hiding via:
-  1. /proc/<pid> directory listing vs /proc/task enumerate
-  2. UID/credential anomalies (negative UIDs, suspiciously named users)
-  3. Zombies with non-zero ppid
-  4. Orphan processes (parent is PID 1 but not init)
-  5. /proc/<pid>/syscall anomalies
+Linux process triage using procfs and process metadata.
+
+These userspace heuristics identify anomalies for investigation. A comparison
+between ps and /proc is not independent kernel visibility evidence and cannot
+by itself establish DKOM-style process hiding.
 """
 
 import os
@@ -219,15 +217,21 @@ class LinuxProcessDetector:
                 ))
                 continue
 
-            # Check if euid != ruid but not a privileged binary
+            # Set-user-ID programs legitimately run with EUID 0 while
+            # retaining the invoking user's real UID. This is a triage signal,
+            # not proof of privilege escalation without executable provenance.
             if effective_uid == 0 and real_uid != 0:
-                    name = lines.get("Name", str(pid))
-                    a = ProcessAnomaly(
-                        pid, name,
-                        f"EUID=0 (root) but RUID={real_uid} — potential privilege escalation",
-                        severity="CRITICAL"
-                    )
-                    self.findings.append(a)
+                self.findings.append(ProcessAnomaly(
+                    pid,
+                    name,
+                    (
+                        f"EUID=0 (root) while RUID={real_uid}; this can be "
+                        "expected for set-user-ID programs and requires "
+                        "executable provenance and audit-log correlation"
+                    ),
+                    severity="MEDIUM",
+                    module="LinuxProcess",
+                ))
 
     def _check_zombies(self):
         """Detect zombie processes with non-zero parent (real zombies)."""
