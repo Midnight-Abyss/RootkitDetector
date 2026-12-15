@@ -85,3 +85,23 @@ def test_network_detector_stops_consuming_unbounded_indicator_iterators():
     with pytest.raises(ValueError, match="1024-indicator limit"):
         network_detector.LinuxNetworkDetector(suspicious_destinations=unbounded_indicators())
     assert len(consumed) == 1025
+
+
+def test_repeated_network_scans_return_fresh_findings_without_duplicates(monkeypatch):
+    detector = network_detector.LinuxNetworkDetector()
+
+    def add_one_finding():
+        detector.findings.append(network_detector.NetAnomaly("fixture anomaly"))
+
+    monkeypatch.setattr(detector, "_check_hidden_listeners", add_one_finding)
+    monkeypatch.setattr(detector, "_check_hidden_connections", lambda: None)
+    monkeypatch.setattr(detector, "_check_suspicious_destinations", lambda: None)
+    monkeypatch.setattr(detector, "_check_insecure_protocols", lambda: None)
+    monkeypatch.setattr(detector, "_check_arp_anomalies", lambda: None)
+
+    first = detector.scan()
+    second = detector.scan()
+
+    assert len(first) == 1
+    assert len(second) == 1
+    assert second[0]["detail"] == "fixture anomaly"
