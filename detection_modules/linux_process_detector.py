@@ -58,8 +58,9 @@ class ProcessAnomaly:
 
 
 class LinuxProcessDetector:
-    def __init__(self):
-        self.proc = Path("/proc")
+    def __init__(self, proc_root="/proc"):
+        """Initialize with a procfs root; alternate roots enable isolated lab fixtures."""
+        self.proc = Path(proc_root)
         self.findings = []
 
     def scan(self):
@@ -100,7 +101,7 @@ class LinuxProcessDetector:
 
     def _read_process_status(self, pid, source):
         """Read a live process status and report races/inaccessible procfs as telemetry gaps."""
-        status = self._read_file(f"/proc/{pid}/status", "")
+        status = self._read_file(self.proc / str(pid) / "status", "")
         if not status:
             self._record_telemetry_gap(
                 f"{source} (PID {pid})", "ProcessExitedOrProcfsUnavailable"
@@ -133,7 +134,7 @@ class LinuxProcessDetector:
                     # text; searching it for "deleted" is not evidence that the
                     # executable was unlinked. Inspect the exe symlink instead.
                     try:
-                        executable = os.readlink(f"/proc/{pid}/exe")
+                        executable = os.readlink(self.proc / str(pid) / "exe")
                     except OSError:
                         executable = ""
                     if executable.endswith(" (deleted)"):
@@ -260,7 +261,7 @@ class LinuxProcessDetector:
                         continue
                     ppid = int(ppid_value)
                     if ppid != 1 and ppid != 0:
-                        cmdline = self._read_file(f"/proc/{pid}/cmdline", "zombie").replace("\x00", " ")
+                        cmdline = self._read_file(self.proc / str(pid) / "cmdline", "zombie").replace("\x00", " ")
                         safe_cmdline = redact_command_line(cmdline)
                         a = ProcessAnomaly(
                             pid, safe_cmdline[:40],
@@ -338,7 +339,7 @@ class LinuxProcessDetector:
                 if not entry.isdigit():
                     continue
                 pid = int(entry)
-                cmdline = self._read_file(f"/proc/{pid}/cmdline", "").replace("\x00", " ")
+                cmdline = self._read_file(self.proc / str(pid) / "cmdline", "").replace("\x00", " ")
                 safe_cmdline = redact_command_line(cmdline)
                 status = self._read_process_status(pid, "suspicious-name analysis")
                 name = ""
