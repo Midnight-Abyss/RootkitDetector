@@ -41,3 +41,26 @@ def test_hidden_process_finding_does_not_emit_raw_command_line_secrets(monkeypat
 
     assert "super-secret-value" not in str(finding)
     assert "[REDACTED]" in str(finding)
+
+def test_zombie_process_finding_does_not_emit_raw_command_line_secrets(monkeypatch):
+    detector = process_detector.LinuxProcessDetector()
+    monkeypatch.setattr(
+        process_detector,
+        "run_command",
+        lambda _args: "root 777 Z 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0",
+    )
+    monkeypatch.setattr(
+        detector,
+        "_read_file",
+        lambda path, default="": (
+            "PPid: 2" if str(path).endswith("/status")
+            else "--token=super-secret-zombie" if str(path).endswith("/cmdline")
+            else default
+        ),
+    )
+
+    detector._check_zombies()
+    finding = detector.findings[0].to_dict()
+
+    assert "super-secret-zombie" not in str(finding)
+    assert "[REDACTED]" in str(finding)
