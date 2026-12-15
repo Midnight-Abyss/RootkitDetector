@@ -78,3 +78,28 @@ def test_zombie_process_finding_does_not_emit_raw_command_line_secrets(monkeypat
 
     assert "super-secret-zombie" not in str(finding)
     assert "[REDACTED]" in str(finding)
+
+def test_hidden_process_serializers_keep_each_process_own_redacted_argv(monkeypatch):
+    detector = process_detector.LinuxProcessDetector()
+    monkeypatch.setattr(process_detector, "run_command", lambda _args: "777\n888\n")
+    monkeypatch.setattr(process_detector.os, "listdir", lambda _path: [])
+    monkeypatch.setattr(
+        detector,
+        "_read_file",
+        lambda path, default="": (
+            f"--token=secret-{str(path).split('/')[-2]}"
+            if str(path).endswith("/cmdline") else default
+        ),
+    )
+
+    detector._check_hidden_via_procfs()
+    first, second = [finding.to_dict() for finding in detector.findings]
+
+    assert first["pid"] == 777
+    assert second["pid"] == 888
+    assert "secret-777" not in str(first)
+    assert "secret-888" not in str(second)
+    assert "secret-888" not in str(first)
+    assert "secret-777" not in str(second)
+    assert "[REDACTED]" in first["detail"]
+    assert "[REDACTED]" in second["detail"]
