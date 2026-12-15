@@ -37,6 +37,7 @@ class NetAnomaly:
 class LinuxNetworkDetector:
     def __init__(self, suspicious_destinations=None):
         self.findings = []
+        self._telemetry_gaps = set()
         # Only operator-supplied exact IP indicators are actionable. Broad
         # address prefixes are not threat intelligence and create false positives.
         if suspicious_destinations is None:
@@ -65,6 +66,7 @@ class LinuxNetworkDetector:
     def scan(self):
         # Each scan is a fresh snapshot; repeated calls must not accumulate stale findings.
         self.findings = []
+        self._telemetry_gaps = set()
         self._check_hidden_listeners()
         self._check_hidden_connections()
         self._check_suspicious_destinations()
@@ -72,12 +74,25 @@ class LinuxNetworkDetector:
         self._check_arp_anomalies()
         return [f.to_dict() for f in self.findings]
 
-    def _read_file(self, path, default=""):
+    def _record_telemetry_gap(self, source, reason):
+        """Report unavailable evidence instead of silently treating it as clean."""
+        key = (source, reason)
+        if key in self._telemetry_gaps:
+            return
+        self._telemetry_gaps.add(key)
+        self.findings.append(NetAnomaly(
+            f"Network telemetry unavailable: {source} ({reason}); related checks are inconclusive",
+            severity="MEDIUM",
+            module="LinuxNetworkTelemetry"
+        ))
+
+    def _read_file(self, path):
         try:
             with open(path) as f:
                 return f.read()
-        except (IOError, OSError):
-            return default
+        except (IOError, OSError) as exc:
+            self._record_telemetry_gap(path, type(exc).__name__)
+            return None
 
     def _parse_port(self, hex_str):
         """Parse Linux /proc/net/tcp hex port to int."""
@@ -93,7 +108,10 @@ class LinuxNetworkDetector:
         proc_ports = set()
         proc6_ports = set()
         for fname in ["tcp", "udp", "tcp6", "udp6"]:
-            data = self._read_file(f"/proc/net/{fname}")
+            proc_path = f"/proc/net/{fname}"
+            data = self._read_file(proc_path)
+            if data is None:
+                continue
             for line in data.splitlines()[1:]:  # skip header
                 parts = line.split()
                 if len(parts) < 4:
@@ -130,8 +148,8 @@ class LinuxNetworkDetector:
                                 ss_listeners[port] = state
                         except (ValueError, IndexError):
                             pass
-        except Exception:
-            pass
+        except Exception as exc:
+            self._record_telemetry_gap("ss -tlnp", type(exc).__name__)
 
         # Find ports in ss but not in /proc/net
         for port, state in ss_listeners.items():
