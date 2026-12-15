@@ -316,7 +316,7 @@ def test_zombie_analysis_reports_missing_or_malformed_ppid_as_inconclusive(monke
     monkeypatch.setattr(
         detector,
         "_read_file",
-        lambda _path, _default="": "Name:\tzombie\\nPPid:\tinvalid\\n",
+        lambda _path, _default="": "Name:\tzombie\nPPid:\tinvalid\n",
     )
 
     detector._check_zombies()
